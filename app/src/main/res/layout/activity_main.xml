@@ -145,37 +145,18 @@
                     android:textColor="@color/cream"
                     android:textSize="24sp" />
 
-                <!-- Apariencia -->
-                <TextView style="@style/SectionTitle" android:text="Diseño de la pantalla de grabar" />
-
-                <LinearLayout style="@style/Card">
-                    <RadioGroup android:id="@+id/rgTheme" style="@style/Seg">
-                        <RadioButton android:id="@+id/thClasico" style="@style/SegItem" android:text="Clásico" />
-                        <RadioButton android:id="@+id/thNeon" style="@style/SegItem" android:text="Neón" />
-                        <RadioButton android:id="@+id/thAurora" style="@style/SegItem" android:text="Aurora" />
-                        <RadioButton android:id="@+id/thRetro" style="@style/SegItem" android:text="Retro" />
-                    </RadioGroup>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="Colores de la pantalla de grabar (cuando el camuflaje está en «Ninguno»)."
-                        android:textColor="@color/muted"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
                 <!-- Camuflaje -->
                 <TextView style="@style/SectionTitle" android:text="Camuflaje de la pantalla" />
 
                 <LinearLayout style="@style/Card">
-                    <RadioGroup android:id="@+id/rgSkin" style="@style/Seg">
-                        <RadioButton android:id="@+id/skNone" style="@style/SegItem" android:text="Ninguno" />
-                        <RadioButton android:id="@+id/skMaps" style="@style/SegItem" android:text="Mapas" />
-                        <RadioButton android:id="@+id/skChat" style="@style/SegItem" android:text="Chat" />
-                        <RadioButton android:id="@+id/skMusic" style="@style/SegItem" android:text="Música" />
-                        <RadioButton android:id="@+id/skClock" style="@style/SegItem" android:text="Reloj" />
-                    </RadioGroup>
+                    <Spinner
+                        android:id="@+id/spSkin"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/seg_bg"
+                        android:popupBackground="@color/surface"
+                        android:spinnerMode="dropdown" />
 
                     <TextView
                         android:layout_width="wrap_content"

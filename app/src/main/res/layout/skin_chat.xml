@@ -43,7 +43,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:gravity="center"
-                android:text="A"
+                android:text="L"
                 android:textColor="#FFFFFF"
                 android:textSize="18sp" />
         </FrameLayout>
@@ -59,7 +59,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:text="Ana"
+                android:text="Luis"
                 android:textColor="#1C1C1E"
                 android:textSize="16sp" />
 
@@ -86,14 +86,14 @@
         <FrameLayout android:layout_width="48dp" android:layout_height="48dp"
             android:background="@drawable/sk_circle" android:backgroundTint="#26A69A">
             <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                android:gravity="center" android:text="C" android:textColor="#FFFFFF" android:textSize="18sp" />
+                android:gravity="center" android:text="J" android:textColor="#FFFFFF" android:textSize="18sp" />
         </FrameLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium" android:text="Carlos" android:textColor="#1C1C1E" android:textSize="16sp" />
+                android:fontFamily="sans-serif-medium" android:text="Juan" android:textColor="#1C1C1E" android:textSize="16sp" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Vale, perfecto 👍" android:textColor="#8A8A8E" android:textSize="14sp" />
+                android:text="Luego te escribo" android:textColor="#8A8A8E" android:textSize="14sp" />
         </LinearLayout>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:text="9:12" android:textColor="#8A8A8E" android:textSize="12sp" />
@@ -105,14 +105,14 @@
         <FrameLayout android:layout_width="48dp" android:layout_height="48dp"
             android:background="@drawable/sk_circle" android:backgroundTint="#EC407A">
             <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                android:gravity="center" android:text="L" android:textColor="#FFFFFF" android:textSize="18sp" />
+                android:gravity="center" android:text="M" android:textColor="#FFFFFF" android:textSize="18sp" />
         </FrameLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium" android:text="Laura" android:textColor="#1C1C1E" android:textSize="16sp" />
+                android:fontFamily="sans-serif-medium" android:text="Miguel" android:textColor="#1C1C1E" android:textSize="16sp" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Te llamo en un rato" android:textColor="#8A8A8E" android:textSize="14sp" />
+                android:text="¿Quedamos mañana?" android:textColor="#8A8A8E" android:textSize="14sp" />
         </LinearLayout>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:text="Ayer" android:textColor="#8A8A8E" android:textSize="12sp" />
@@ -124,14 +124,14 @@
         <FrameLayout android:layout_width="48dp" android:layout_height="48dp"
             android:background="@drawable/sk_circle" android:backgroundTint="#78909C">
             <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                android:gravity="center" android:text="T" android:textColor="#FFFFFF" android:textSize="18sp" />
+                android:gravity="center" android:text="C" android:textColor="#FFFFFF" android:textSize="18sp" />
         </FrameLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium" android:text="Trabajo" android:textColor="#1C1C1E" android:textSize="16sp" />
+                android:fontFamily="sans-serif-medium" android:text="Carlos" android:textColor="#1C1C1E" android:textSize="16sp" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Reunión a las 10" android:textColor="#8A8A8E" android:textSize="14sp" />
+                android:text="Gracias crack" android:textColor="#8A8A8E" android:textSize="14sp" />
         </LinearLayout>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:text="Ayer" android:textColor="#8A8A8E" android:textSize="12sp" />

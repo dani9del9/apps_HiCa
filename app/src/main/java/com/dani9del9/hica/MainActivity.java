@@ -25,11 +25,14 @@ import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -63,12 +66,12 @@ public class MainActivity extends Activity {
     private View skinMaps, skinChat, skinMusic, skinClock, mapFab, chatRow0, musicPlay, clockBtn;
     private ImageView musicIcon;
     private LinearLayout vidList;
-    private RadioGroup rgCam, rgQuality, rgOrient, rgTheme, rgSkin;
+    private RadioGroup rgCam, rgQuality, rgOrient;
+    private Spinner spSkin;
     private Switch swAudio, swVibrate, swVolume, swScreenOff;
 
     private int currentPage = 0;
     private int pageW = 0;
-    private int downScrollX = 0;
     private VelocityTracker vt;
     private static final int REQ_ADMIN = 9;
     private final ExecutorService io = Executors.newFixedThreadPool(2);
@@ -108,8 +111,7 @@ public class MainActivity extends Activity {
         rgCam = findViewById(R.id.rgCam);
         rgQuality = findViewById(R.id.rgQuality);
         rgOrient = findViewById(R.id.rgOrient);
-        rgTheme = findViewById(R.id.rgTheme);
-        rgSkin = findViewById(R.id.rgSkin);
+        spSkin = findViewById(R.id.spSkin);
         skinMaps = findViewById(R.id.skinMaps);
         skinChat = findViewById(R.id.skinChat);
         skinMusic = findViewById(R.id.skinMusic);
@@ -140,14 +142,20 @@ public class MainActivity extends Activity {
                         : id == R.id.rb480 ? 480 : Prefs.AUTO));
         rgOrient.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "orient",
                 id == R.id.rbPort ? Prefs.ORIENT_PORTRAIT : id == R.id.rbLand ? Prefs.ORIENT_LANDSCAPE : Prefs.AUTO));
-        rgTheme.setOnCheckedChangeListener((g, id) -> {
-            Prefs.put(this, "theme", id == R.id.thNeon ? 1 : id == R.id.thAurora ? 2 : id == R.id.thRetro ? 3 : 0);
-            applyTheme();
-        });
-        rgSkin.setOnCheckedChangeListener((g, id) -> {
-            Prefs.put(this, "skin", id == R.id.skMaps ? 1 : id == R.id.skChat ? 2 : id == R.id.skMusic ? 3
-                    : id == R.id.skClock ? 4 : 0);
-            applySkin();
+        ArrayAdapter<String> skinAdapter = new ArrayAdapter<>(this, R.layout.spinner_item,
+                new String[]{"Ninguno", "Mapas", "Chat", "Música", "Reloj"});
+        skinAdapter.setDropDownViewResource(R.layout.spinner_dropdown);
+        spSkin.setAdapter(skinAdapter);
+        spSkin.setSelection(Prefs.skin(this), false);
+        spSkin.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                Prefs.put(MainActivity.this, "skin", pos);
+                applySkin();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> p) {}
         });
         swAudio.setOnCheckedChangeListener((v, on) -> Prefs.put(this, "audio", on));
         swVibrate.setOnCheckedChangeListener((v, on) -> Prefs.put(this, "vibrate", on));
@@ -177,10 +185,6 @@ public class MainActivity extends Activity {
                 : q == 480 ? R.id.rb480 : R.id.rbQAuto);
         int o = Prefs.orient(this);
         check(o == Prefs.ORIENT_PORTRAIT ? R.id.rbPort : o == Prefs.ORIENT_LANDSCAPE ? R.id.rbLand : R.id.rbOAuto);
-        int t = Prefs.theme(this);
-        check(t == 1 ? R.id.thNeon : t == 2 ? R.id.thAurora : t == 3 ? R.id.thRetro : R.id.thClasico);
-        int sk = Prefs.skin(this);
-        check(sk == 1 ? R.id.skMaps : sk == 2 ? R.id.skChat : sk == 3 ? R.id.skMusic : sk == 4 ? R.id.skClock : R.id.skNone);
         swAudio.setChecked(Prefs.audio(this));
         swVibrate.setChecked(Prefs.vibrate(this));
         swVolume.setChecked(Prefs.volumeStop(this));
@@ -210,7 +214,6 @@ public class MainActivity extends Activity {
         pager.setOnTouchListener((v, e) -> {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    downScrollX = pager.getScrollX();
                     if (vt == null) vt = VelocityTracker.obtain(); else vt.clear();
                     vt.addMovement(e);
                     break;
@@ -220,7 +223,6 @@ public class MainActivity extends Activity {
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     if (pageW > 0) {
-                        float dx = pager.getScrollX() - downScrollX;
                         float xvel = 0;
                         if (vt != null) {
                             vt.addMovement(e);
@@ -229,10 +231,13 @@ public class MainActivity extends Activity {
                             vt.recycle();
                             vt = null;
                         }
+                        // Posición real respecto a la página actual (no depende del DOWN,
+                        // que a veces se lo come un botón del skin)
+                        float delta = (float) pager.getScrollX() / pageW - currentPage;
                         int target = currentPage;
-                        // Basta arrastrar ~18% del ancho, o un flick, para cambiar de pestaña
-                        if (dx > pageW * 0.18f || xvel < -500) target = currentPage + 1;
-                        else if (dx < -pageW * 0.18f || xvel > 500) target = currentPage - 1;
+                        // Basta arrastrar ~20% del ancho, o un flick, en cualquier sentido
+                        if (xvel < -500 || delta > 0.2f) target = currentPage + 1;
+                        else if (xvel > 500 || delta < -0.2f) target = currentPage - 1;
                         goToPage(Math.max(0, Math.min(2, target)));
                         return true; // consumimos el UP: snap propio, sin fling largo
                     }
@@ -493,7 +498,8 @@ public class MainActivity extends Activity {
         setEnabled(rgCam, !busy);
         setEnabled(rgQuality, !busy);
         setEnabled(rgOrient, !busy);
-        setEnabled(rgTheme, !busy);
+        spSkin.setEnabled(!busy);
+        spSkin.setAlpha(busy ? 0.45f : 1f);
         swAudio.setEnabled(!busy);
         swVolume.setEnabled(!busy);
         swScreenOff.setEnabled(!busy);

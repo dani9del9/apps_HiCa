@@ -16,10 +16,19 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <View
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="260dp"
-        android:background="@drawable/sk_art" />
+        android:background="@drawable/sk_art">
+
+        <ImageView
+            android:layout_width="130dp"
+            android:layout_height="130dp"
+            android:layout_gravity="center"
+            android:alpha="0.92"
+            android:contentDescription="Portada"
+            android:src="@drawable/ic_notes" />
+    </FrameLayout>
 
     <TextView
         android:layout_width="match_parent"
@@ -56,40 +65,24 @@
             android:text="3:52" android:textColor="#B3B3B3" android:textSize="12sp" />
     </LinearLayout>
 
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="22dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+    <FrameLayout
+        android:id="@+id/musicPlay"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:layout_marginTop="26dp"
+        android:background="@drawable/sk_circle"
+        android:clickable="true"
+        android:focusable="true">
 
-        <ImageView android:layout_width="34dp" android:layout_height="34dp"
-            android:rotationY="180" android:src="@drawable/ic_nav" android:contentDescription="Anterior"
-            android:alpha="0.85" />
-
-        <FrameLayout
-            android:id="@+id/musicPlay"
-            android:layout_width="68dp"
-            android:layout_height="68dp"
-            android:layout_marginStart="34dp"
-            android:layout_marginEnd="34dp"
-            android:background="@drawable/sk_circle"
-            android:clickable="true"
-            android:focusable="true">
-
-            <ImageView
-                android:id="@+id/musicIcon"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_gravity="center"
-                android:contentDescription="Reproducir"
-                android:src="@drawable/ic_play"
-                android:tint="#121212" />
-        </FrameLayout>
-
-        <ImageView android:layout_width="34dp" android:layout_height="34dp"
-            android:src="@drawable/ic_nav" android:contentDescription="Siguiente" android:alpha="0.85" />
-    </LinearLayout>
+        <ImageView
+            android:id="@+id/musicIcon"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="center"
+            android:contentDescription="Reproducir"
+            android:src="@drawable/ic_play"
+            android:tint="#121212" />
+    </FrameLayout>
 
     <View
         android:layout_width="match_parent"
