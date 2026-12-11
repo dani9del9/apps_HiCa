@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/card"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="10dp">
+
+    <FrameLayout
+        android:layout_width="84dp"
+        android:layout_height="60dp"
+        android:background="@drawable/thumb_bg">
+
+        <ImageView
+            android:id="@+id/thumb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="Miniatura"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_video" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/vName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="middle"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="VID"
+            android:textColor="@color/cream"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/vMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:maxLines="1"
+            android:text=""
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/vPlay"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="@drawable/icon_btn"
+        android:clickable="true"
+        android:contentDescription="Reproducir"
+        android:focusable="true"
+        android:padding="10dp"
+        android:src="@drawable/ic_play" />
+
+    <ImageView
+        android:id="@+id/vDelete"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="@drawable/icon_btn"
+        android:clickable="true"
+        android:contentDescription="Borrar"
+        android:focusable="true"
+        android:padding="11dp"
+        android:src="@drawable/ic_delete" />
+</LinearLayout>

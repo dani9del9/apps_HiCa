@@ -41,7 +41,7 @@
                     android:id="@+id/chip"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
+                    android:layout_marginTop="40dp"
                     android:background="@drawable/chip_idle"
                     android:fontFamily="sans-serif-medium"
                     android:paddingStart="16dp"
@@ -53,28 +53,19 @@
                     android:textSize="13sp" />
 
                 <TextView
-                    android:id="@+id/timer"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:fontFamily="sans-serif-light"
-                    android:fontFeatureSettings="tnum"
-                    android:text="00:00:00"
-                    android:textColor="@color/cream"
-                    android:textSize="52sp" />
-
-                <TextView
                     android:id="@+id/btnRec"
-                    android:layout_width="172dp"
-                    android:layout_height="172dp"
-                    android:layout_marginTop="26dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="72dp"
+                    android:layout_marginStart="24dp"
+                    android:layout_marginTop="40dp"
+                    android:layout_marginEnd="24dp"
                     android:clickable="true"
                     android:focusable="true"
                     android:fontFamily="sans-serif-medium"
                     android:gravity="center"
                     android:text="HiCa"
                     android:textColor="@color/cream"
-                    android:textSize="30sp" />
+                    android:textSize="24sp" />
 
                 <TextView
                     android:id="@+id/hint"
@@ -87,6 +78,74 @@
                     android:text="Pulsa para grabar y apaga la pantalla"
                     android:textColor="@color/muted"
                     android:textSize="13sp" />
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ============ PESTAÑA VÍDEOS ============ -->
+        <ScrollView
+            android:id="@+id/pageVid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="18dp"
+                android:paddingTop="26dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="28dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Vídeos"
+                        android:textColor="@color/cream"
+                        android:textSize="24sp" />
+
+                    <TextView
+                        android:id="@+id/btnRefresh"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/btn_outline"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingStart="14dp"
+                        android:paddingTop="8dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="8dp"
+                        android:text="Actualizar"
+                        android:textColor="@color/cream"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/vidEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="40dp"
+                    android:gravity="center"
+                    android:text="Todavía no hay vídeos grabados."
+                    android:textColor="@color/muted"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/vidList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:orientation="vertical" />
             </LinearLayout>
         </ScrollView>
 
@@ -256,8 +315,23 @@
             android:gravity="center"
             android:paddingTop="14dp"
             android:paddingBottom="14dp"
-            android:text="Grabar"
+            android:text="HiCa"
             android:textColor="@color/cream"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tabVid"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingTop="14dp"
+            android:paddingBottom="14dp"
+            android:text="Vídeos"
+            android:textColor="@color/muted"
             android:textSize="14sp" />
 
         <TextView

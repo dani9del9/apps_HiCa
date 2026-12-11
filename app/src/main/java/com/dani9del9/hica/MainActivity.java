@@ -2,6 +2,7 @@ package com.dani9del9.hica;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.admin.DevicePolicyManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -16,18 +17,27 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.text.format.Formatter;
+import android.util.Size;
 import android.util.TypedValue;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
 
@@ -43,11 +53,15 @@ public class MainActivity extends Activity {
             {0xFF1C1408, 0xFF2E2212, 0xFFE8A33D, 0xFFFFF3D6, 0xFFC9A86B},
     };
 
-    private View pageRec, pageCfg, recRoot;
-    private TextView tabRec, tabCfg, timer, chip, hint, recTitle, btnBattery, lblPresses, btnRec;
+    private View pageRec, pageVid, pageCfg, recRoot;
+    private TextView tabRec, tabVid, tabCfg, chip, hint, recTitle, btnBattery, lblPresses, btnRec;
+    private int currentPage = 0;
+    private TextView vidEmpty, btnRefresh;
+    private LinearLayout vidList;
     private RadioGroup rgCam, rgQuality, rgOrient, rgPresses, rgTheme;
     private Switch swAudio, swVibrate, swVolume, swScreenOff;
     private static final int REQ_ADMIN = 9;
+    private final ExecutorService io = Executors.newFixedThreadPool(2);
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private final Runnable tick = new Runnable() {
@@ -69,12 +83,16 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         pageRec = findViewById(R.id.pageRec);
+        pageVid = findViewById(R.id.pageVid);
         pageCfg = findViewById(R.id.pageCfg);
         recRoot = findViewById(R.id.recRoot);
         tabRec = findViewById(R.id.tabRec);
+        tabVid = findViewById(R.id.tabVid);
         tabCfg = findViewById(R.id.tabCfg);
+        vidList = findViewById(R.id.vidList);
+        vidEmpty = findViewById(R.id.vidEmpty);
+        btnRefresh = findViewById(R.id.btnRefresh);
         recTitle = findViewById(R.id.recTitle);
-        timer = findViewById(R.id.timer);
         chip = findViewById(R.id.chip);
         hint = findViewById(R.id.hint);
         btnRec = findViewById(R.id.btnRec);
@@ -92,8 +110,10 @@ public class MainActivity extends Activity {
 
         loadSettings();
 
-        tabRec.setOnClickListener(v -> showPage(true));
-        tabCfg.setOnClickListener(v -> showPage(false));
+        tabRec.setOnClickListener(v -> showPage(0));
+        tabVid.setOnClickListener(v -> showPage(1));
+        tabCfg.setOnClickListener(v -> showPage(2));
+        btnRefresh.setOnClickListener(v -> loadVideos());
 
         rgCam.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "front", id == R.id.rbFront));
         rgQuality.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "quality",
@@ -124,7 +144,8 @@ public class MainActivity extends Activity {
         btnRec.setOnClickListener(v -> toggle());
         btnBattery.setOnClickListener(v -> askBattery());
 
-        showPage(true);
+        setupSwipe();
+        showPage(0);
         applyTheme();
     }
 
@@ -177,12 +198,106 @@ public class MainActivity extends Activity {
         ((RadioButton) findViewById(id)).setChecked(true);
     }
 
-    private void showPage(boolean rec) {
-        pageRec.setVisibility(rec ? View.VISIBLE : View.GONE);
-        pageCfg.setVisibility(rec ? View.GONE : View.VISIBLE);
-        int[] th = THEMES[themeIndex()];
-        tabRec.setTextColor(rec ? th[3] : 0xFF9FA6D9);
-        tabCfg.setTextColor(rec ? 0xFF9FA6D9 : 0xFFFFF8E1);
+    /** Deslizar el dedo en horizontal cambia a la pestaña anterior o siguiente. */
+    private void setupSwipe() {
+        android.view.GestureDetector gd = new android.view.GestureDetector(this,
+                new android.view.GestureDetector.SimpleOnGestureListener() {
+                    @Override
+                    public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2,
+                                           float vx, float vy) {
+                        if (e1 == null || e2 == null) return false;
+                        float dx = e2.getX() - e1.getX(), dy = e2.getY() - e1.getY();
+                        if (Math.abs(dx) > Math.abs(dy) * 1.5f && Math.abs(dx) > dp(70) && Math.abs(vx) > 200) {
+                            if (dx < 0) showPage(Math.min(currentPage + 1, 2));
+                            else showPage(Math.max(currentPage - 1, 0));
+                            return true;
+                        }
+                        return false;
+                    }
+                });
+        View.OnTouchListener tl = (v, e) -> {
+            gd.onTouchEvent(e);
+            return false; // no consumimos: el scroll vertical sigue funcionando
+        };
+        pageRec.setOnTouchListener(tl);
+        pageVid.setOnTouchListener(tl);
+        pageCfg.setOnTouchListener(tl);
+    }
+
+    /** 0 = HiCa (grabar), 1 = Vídeos, 2 = Ajustes */
+    private void showPage(int page) {
+        currentPage = page;
+        pageRec.setVisibility(page == 0 ? View.VISIBLE : View.GONE);
+        pageVid.setVisibility(page == 1 ? View.VISIBLE : View.GONE);
+        pageCfg.setVisibility(page == 2 ? View.VISIBLE : View.GONE);
+        int on = THEMES[themeIndex()][3], off = 0xFF9FA6D9;
+        tabRec.setTextColor(page == 0 ? on : off);
+        tabVid.setTextColor(page == 1 ? 0xFFFFF8E1 : off);
+        tabCfg.setTextColor(page == 2 ? 0xFFFFF8E1 : off);
+        if (page == 1) loadVideos();
+    }
+
+    // ---------------------------------------------------------------- vídeos
+
+    private void loadVideos() {
+        List<VideoStore.Item> items = VideoStore.list(this);
+        vidList.removeAllViews();
+        vidEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+        LayoutInflater inf = LayoutInflater.from(this);
+        SimpleDateFormat fmt = new SimpleDateFormat("d MMM yyyy, HH:mm", new Locale("es", "ES"));
+        for (VideoStore.Item it : items) {
+            View row = inf.inflate(R.layout.item_video, vidList, false);
+            ((TextView) row.findViewById(R.id.vName)).setText(it.name);
+            String meta = fmt.format(new Date(it.dateMs)) + "  ·  " + Formatter.formatShortFileSize(this, it.size);
+            ((TextView) row.findViewById(R.id.vMeta)).setText(meta);
+            ImageView thumb = row.findViewById(R.id.thumb);
+            loadThumb(it, thumb);
+            row.findViewById(R.id.vPlay).setOnClickListener(v -> playVideo(it));
+            row.setOnClickListener(v -> playVideo(it));
+            row.findViewById(R.id.vDelete).setOnClickListener(v -> confirmDelete(it));
+            vidList.addView(row);
+        }
+    }
+
+    private void loadThumb(VideoStore.Item it, ImageView target) {
+        io.execute(() -> {
+            android.graphics.Bitmap bmp = null;
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    bmp = getContentResolver().loadThumbnail(it.uri, new Size(240, 180), null);
+                } else if (it.data != null) {
+                    bmp = android.media.ThumbnailUtils.createVideoThumbnail(
+                            it.data, android.provider.MediaStore.Images.Thumbnails.MINI_KIND);
+                }
+            } catch (Exception ignored) {
+            }
+            final android.graphics.Bitmap b = bmp;
+            if (b != null) target.post(() -> target.setImageBitmap(b));
+        });
+    }
+
+    private void playVideo(VideoStore.Item it) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(it.uri, "video/mp4")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "No hay ninguna app para reproducir el vídeo", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void confirmDelete(VideoStore.Item it) {
+        new AlertDialog.Builder(this)
+                .setTitle("Borrar vídeo")
+                .setMessage("¿Borrar «" + it.name + "»? No se puede deshacer.")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Borrar", (d, w) -> {
+                    boolean ok = VideoStore.delete(this, it);
+                    Toast.makeText(this, ok ? "Vídeo borrado" : "No se pudo borrar", Toast.LENGTH_SHORT).show();
+                    loadVideos();
+                })
+                .show();
     }
 
     private int themeIndex() {
@@ -196,7 +311,6 @@ public class MainActivity extends Activity {
 
         recRoot.setBackgroundColor(bg);
         recTitle.setTextColor(text);
-        timer.setTextColor(text);
         hint.setTextColor(muted);
         if (pageRec.getVisibility() == View.VISIBLE) tabRec.setTextColor(text);
 
@@ -214,11 +328,11 @@ public class MainActivity extends Activity {
         return g;
     }
 
-    private GradientDrawable pill(int fill, int strokeColor, int strokePx) {
+    private GradientDrawable roundRect(int fill, int strokeColor, int strokePx, float radiusPx) {
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.RECTANGLE);
         g.setColor(fill);
-        g.setCornerRadius(dp(20));
+        g.setCornerRadius(radiusPx);
         if (strokePx > 0) g.setStroke(strokePx, strokeColor);
         return g;
     }
@@ -234,6 +348,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(stateReceiver, f, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(stateReceiver, f);
         ui.post(tick);
+        if (pageVid.getVisibility() == View.VISIBLE) loadVideos();
     }
 
     @Override
@@ -254,7 +369,7 @@ public class MainActivity extends Activity {
     private void startRec() {
         startForegroundService(new Intent(this, RecorderService.class).setAction(RecorderService.ACTION_START));
         chip.setText("Preparando…");
-        showPage(true);
+        showPage(0);
     }
 
     private boolean ensurePermissions() {
@@ -304,30 +419,25 @@ public class MainActivity extends Activity {
         boolean rec = RecorderService.recording;
 
         if (rec) {
-            long s = Math.max(0, (System.currentTimeMillis() - RecorderService.startedAt) / 1000);
-            timer.setText(String.format(Locale.US, "%02d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60));
             chip.setText("●  Grabando");
             chip.setTextColor(accent);
-            chip.setBackground(pill(withAlpha(accent, 0x22), accent, dp(1)));
+            chip.setBackground(roundRect(withAlpha(accent, 0x22), accent, dp(1), dp(20)));
         } else {
-            timer.setText("00:00:00");
             chip.setText(busy ? "Preparando…" : "Listo");
             chip.setTextColor(muted);
-            chip.setBackground(pill(withAlpha(muted, 0x1A), 0, 0));
+            chip.setBackground(roundRect(withAlpha(muted, 0x1A), 0, 0, dp(20)));
         }
 
-        // Botón: círculo con "HiCa" en reposo; anillo con "Parar" mientras graba
+        // Botón rectangular redondeado: "HiCa" en reposo; "Parar" mientras graba
         if (busy) {
-            btnRec.setBackground(oval(bg, accent, dp(5)));
+            btnRec.setBackground(roundRect(bg, accent, dp(2), dp(18)));
             btnRec.setText("Parar");
             btnRec.setTextColor(accent);
         } else {
-            btnRec.setBackground(oval(accent, 0, 0));
+            btnRec.setBackground(roundRect(accent, 0, 0, dp(18)));
             btnRec.setText("HiCa");
             btnRec.setTextColor(0xFFFFFFFF);
         }
-
-        timer.setTextColor(text);
 
         if (busy && Prefs.volumeStop(this)) {
             int p = Prefs.presses(this);

@@ -10,15 +10,25 @@ android {
         applicationId 'com.dani9del9.hica'
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
+    }
+
+    signingConfigs {
+        release {
+            // Clave fija incluida en el repo: así todas las compilaciones se firman igual
+            // y los APK nuevos se instalan sobre los antiguos. No es para Google Play.
+            storeFile file('hica.keystore')
+            storePassword 'hica12345'
+            keyAlias 'hica'
+            keyPassword 'hica12345'
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            // Firmado con la clave debug para poder instalarlo directamente
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
         }
     }
 

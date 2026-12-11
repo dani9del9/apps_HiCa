@@ -5,6 +5,8 @@ App Android (clon de "Grabadora de vídeo de fondo" / Quick Video Recorder): gra
 
 ## Pantallas
 - Pestaña **Grabar**: botón grande «HiCa» (círculo rojo); al grabar pasa a «Parar» con cronómetro.
+- Pestaña **Vídeos**: lista de lo grabado (miniatura, fecha y tamaño); tócalo para reproducir
+  o usa la papelera para borrarlo (con confirmación).
 - Pestaña **Ajustes**: cámara, calidad, orientación, control por volumen, sonido, vibración,
   apagar la pantalla al empezar a grabar, y
   el **diseño** de la pantalla de grabar (temas Clásico, Neón, Aurora y Retro; solo cambian
