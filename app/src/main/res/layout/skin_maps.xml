@@ -55,12 +55,6 @@
     <View android:layout_width="10dp" android:layout_height="match_parent" android:layout_marginStart="250dp"
         android:background="@drawable/sk_road" android:rotation="-5" />
 
-    <!-- Ruta azul -->
-    <View android:layout_width="150dp" android:layout_height="7dp" android:layout_centerInParent="true"
-        android:layout_marginTop="-60dp" android:background="@drawable/sk_route" android:rotation="58" />
-    <View android:layout_width="180dp" android:layout_height="7dp" android:layout_centerInParent="true"
-        android:layout_marginTop="40dp" android:background="@drawable/sk_route" android:rotation="20" />
-
     <!-- Etiquetas de lugares -->
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginStart="34dp" android:layout_marginTop="150dp" android:text="Parque del Sur"
@@ -75,11 +69,6 @@
     <!-- Pin central -->
     <ImageView android:layout_width="44dp" android:layout_height="44dp" android:layout_centerInParent="true"
         android:contentDescription="Ubicación" android:src="@drawable/ic_pin" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_centerHorizontal="true" android:layout_centerVertical="true" android:layout_marginTop="34dp"
-        android:background="@drawable/sk_search" android:elevation="2dp" android:paddingStart="10dp"
-        android:paddingTop="3dp" android:paddingEnd="10dp" android:paddingBottom="3dp" android:text="Tú estás aquí"
-        android:textColor="#1A73E8" android:textSize="11sp" />
 
     <!-- Barra de búsqueda -->
     <TextView android:layout_width="match_parent" android:layout_height="52dp" android:layout_alignParentTop="true"
