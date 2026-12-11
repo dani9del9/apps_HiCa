@@ -21,8 +21,10 @@ import android.text.format.Formatter;
 import android.util.Size;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -41,25 +43,27 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
 
-    /** Temas de la pantalla de grabar: {fondo, tarjeta, acento, texto, apagado}. */
+    /** Temas: {fondo, tarjeta, acento, texto, apagado, botónFondo, botónTexto}. */
     private static final int[][] THEMES = {
-            // Clásico (azul noche del icono)
-            {0xFF0B1033, 0xFF151B4D, 0xFFE53935, 0xFFFFF8E1, 0xFF9FA6D9},
+            // Clásico: botón crema con texto azul noche
+            {0xFF0B1033, 0xFF151B4D, 0xFFE53935, 0xFFFFF8E1, 0xFF9FA6D9, 0xFFFFF8E1, 0xFF1A237E},
             // Neón
-            {0xFF05060A, 0xFF0E1117, 0xFF00E5C0, 0xFFE6FFFA, 0xFF4DD0B5},
+            {0xFF05060A, 0xFF0E1117, 0xFF00E5C0, 0xFFE6FFFA, 0xFF4DD0B5, 0xFF00E5C0, 0xFF05060A},
             // Aurora
-            {0xFF1A0B3D, 0xFF2A1458, 0xFFFF4D9D, 0xFFFFE9F3, 0xFFC79BE0},
+            {0xFF1A0B3D, 0xFF2A1458, 0xFFFF4D9D, 0xFFFFE9F3, 0xFFC79BE0, 0xFFFF4D9D, 0xFF1A0B3D},
             // Retro
-            {0xFF1C1408, 0xFF2E2212, 0xFFE8A33D, 0xFFFFF3D6, 0xFFC9A86B},
+            {0xFF1C1408, 0xFF2E2212, 0xFFE8A33D, 0xFFFFF3D6, 0xFFC9A86B, 0xFFE8A33D, 0xFF1C1408},
     };
 
+    private HorizontalScrollView pager;
     private View pageRec, pageVid, pageCfg, recRoot;
-    private TextView tabRec, tabVid, tabCfg, chip, hint, recTitle, btnBattery, lblPresses, btnRec;
-    private int currentPage = 0;
-    private TextView vidEmpty, btnRefresh;
+    private TextView tabRec, tabVid, tabCfg, btnBattery, btnRefresh, btnRec, vidEmpty;
     private LinearLayout vidList;
-    private RadioGroup rgCam, rgQuality, rgOrient, rgPresses, rgTheme;
+    private RadioGroup rgCam, rgQuality, rgOrient, rgTheme;
     private Switch swAudio, swVibrate, swVolume, swScreenOff;
+
+    private int currentPage = 0;
+    private int pageW = 0;
     private static final int REQ_ADMIN = 9;
     private final ExecutorService io = Executors.newFixedThreadPool(2);
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -82,6 +86,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         setContentView(R.layout.activity_main);
 
+        pager = findViewById(R.id.pager);
         pageRec = findViewById(R.id.pageRec);
         pageVid = findViewById(R.id.pageVid);
         pageCfg = findViewById(R.id.pageCfg);
@@ -92,16 +97,11 @@ public class MainActivity extends Activity {
         vidList = findViewById(R.id.vidList);
         vidEmpty = findViewById(R.id.vidEmpty);
         btnRefresh = findViewById(R.id.btnRefresh);
-        recTitle = findViewById(R.id.recTitle);
-        chip = findViewById(R.id.chip);
-        hint = findViewById(R.id.hint);
         btnRec = findViewById(R.id.btnRec);
         btnBattery = findViewById(R.id.btnBattery);
-        lblPresses = findViewById(R.id.lblPresses);
         rgCam = findViewById(R.id.rgCam);
         rgQuality = findViewById(R.id.rgQuality);
         rgOrient = findViewById(R.id.rgOrient);
-        rgPresses = findViewById(R.id.rgPresses);
         rgTheme = findViewById(R.id.rgTheme);
         swAudio = findViewById(R.id.swAudio);
         swVibrate = findViewById(R.id.swVibrate);
@@ -110,9 +110,9 @@ public class MainActivity extends Activity {
 
         loadSettings();
 
-        tabRec.setOnClickListener(v -> showPage(0));
-        tabVid.setOnClickListener(v -> showPage(1));
-        tabCfg.setOnClickListener(v -> showPage(2));
+        tabRec.setOnClickListener(v -> goToPage(0));
+        tabVid.setOnClickListener(v -> goToPage(1));
+        tabCfg.setOnClickListener(v -> goToPage(2));
         btnRefresh.setOnClickListener(v -> loadVideos());
 
         rgCam.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "front", id == R.id.rbFront));
@@ -121,8 +121,6 @@ public class MainActivity extends Activity {
                         : id == R.id.rb480 ? 480 : Prefs.AUTO));
         rgOrient.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "orient",
                 id == R.id.rbPort ? Prefs.ORIENT_PORTRAIT : id == R.id.rbLand ? Prefs.ORIENT_LANDSCAPE : Prefs.AUTO));
-        rgPresses.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "presses",
-                id == R.id.rbP3 ? 3 : id == R.id.rbP2 ? 2 : 1));
         rgTheme.setOnCheckedChangeListener((g, id) -> {
             Prefs.put(this, "theme", id == R.id.thNeon ? 1 : id == R.id.thAurora ? 2 : id == R.id.thRetro ? 3 : 0);
             applyTheme();
@@ -130,22 +128,15 @@ public class MainActivity extends Activity {
         swAudio.setOnCheckedChangeListener((v, on) -> Prefs.put(this, "audio", on));
         swVibrate.setOnCheckedChangeListener((v, on) -> Prefs.put(this, "vibrate", on));
         swScreenOff.setOnCheckedChangeListener((v, on) -> {
-            if (on && !adminActive()) {
-                requestAdmin();
-            } else {
-                Prefs.put(this, "screenOff", on);
-            }
+            if (on && !adminActive()) requestAdmin();
+            else Prefs.put(this, "screenOff", on);
         });
-        swVolume.setOnCheckedChangeListener((v, on) -> {
-            Prefs.put(this, "volumeStop", on);
-            refresh();
-        });
+        swVolume.setOnCheckedChangeListener((v, on) -> Prefs.put(this, "volumeStop", on));
 
         btnRec.setOnClickListener(v -> toggle());
         btnBattery.setOnClickListener(v -> askBattery());
 
-        setupSwipe();
-        showPage(0);
+        setupPager();
         applyTheme();
     }
 
@@ -156,8 +147,6 @@ public class MainActivity extends Activity {
                 : q == 480 ? R.id.rb480 : R.id.rbQAuto);
         int o = Prefs.orient(this);
         check(o == Prefs.ORIENT_PORTRAIT ? R.id.rbPort : o == Prefs.ORIENT_LANDSCAPE ? R.id.rbLand : R.id.rbOAuto);
-        int p = Prefs.presses(this);
-        check(p == 3 ? R.id.rbP3 : p == 2 ? R.id.rbP2 : R.id.rbP1);
         int t = Prefs.theme(this);
         check(t == 1 ? R.id.thNeon : t == 2 ? R.id.thAurora : t == 3 ? R.id.thRetro : R.id.thClasico);
         swAudio.setChecked(Prefs.audio(this));
@@ -165,6 +154,63 @@ public class MainActivity extends Activity {
         swVolume.setChecked(Prefs.volumeStop(this));
         swScreenOff.setChecked(Prefs.screenOff(this) && adminActive());
     }
+
+    private void check(int id) {
+        ((RadioButton) findViewById(id)).setChecked(true);
+    }
+
+    // ---------------------------------------------------------------- pager (pestañas deslizables)
+
+    private void setupPager() {
+        pager.post(() -> {
+            pageW = pager.getWidth();
+            setPageWidth(pageRec);
+            setPageWidth(pageVid);
+            setPageWidth(pageCfg);
+            pager.scrollTo(currentPage * pageW, 0);
+            updateTabs(currentPage);
+        });
+
+        pager.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+            if (pageW > 0) updateTabs(Math.round((float) x / pageW));
+        });
+
+        pager.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_UP
+                    || e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                if (pageW > 0) {
+                    int page = Math.max(0, Math.min(2, Math.round((float) pager.getScrollX() / pageW)));
+                    goToPage(page);
+                    return true; // consumimos el UP para que no haga fling largo
+                }
+            }
+            return false; // el resto: scroll horizontal que sigue al dedo
+        });
+    }
+
+    private void setPageWidth(View page) {
+        ViewGroup.LayoutParams lp = page.getLayoutParams();
+        lp.width = pageW;
+        lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+        page.setLayoutParams(lp);
+    }
+
+    /** 0 = HiCa (grabar), 1 = Resources, 2 = Ajustes */
+    private void goToPage(int page) {
+        currentPage = page;
+        if (pageW > 0) pager.smoothScrollTo(page * pageW, 0);
+        updateTabs(page);
+        if (page == 1) loadVideos();
+    }
+
+    private void updateTabs(int page) {
+        int on = THEMES[themeIndex()][3], off = 0xFF9FA6D9;
+        tabRec.setTextColor(page == 0 ? on : off);
+        tabVid.setTextColor(page == 1 ? 0xFFFFF8E1 : off);
+        tabCfg.setTextColor(page == 2 ? 0xFFFFF8E1 : off);
+    }
+
+    // ---------------------------------------------------------------- admin (apagar pantalla)
 
     private boolean adminActive() {
         DevicePolicyManager dpm = getSystemService(DevicePolicyManager.class);
@@ -194,49 +240,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void check(int id) {
-        ((RadioButton) findViewById(id)).setChecked(true);
-    }
-
-    /** Deslizar el dedo en horizontal cambia a la pestaña anterior o siguiente. */
-    private void setupSwipe() {
-        android.view.GestureDetector gd = new android.view.GestureDetector(this,
-                new android.view.GestureDetector.SimpleOnGestureListener() {
-                    @Override
-                    public boolean onFling(android.view.MotionEvent e1, android.view.MotionEvent e2,
-                                           float vx, float vy) {
-                        if (e1 == null || e2 == null) return false;
-                        float dx = e2.getX() - e1.getX(), dy = e2.getY() - e1.getY();
-                        if (Math.abs(dx) > Math.abs(dy) * 1.5f && Math.abs(dx) > dp(70) && Math.abs(vx) > 200) {
-                            if (dx < 0) showPage(Math.min(currentPage + 1, 2));
-                            else showPage(Math.max(currentPage - 1, 0));
-                            return true;
-                        }
-                        return false;
-                    }
-                });
-        View.OnTouchListener tl = (v, e) -> {
-            gd.onTouchEvent(e);
-            return false; // no consumimos: el scroll vertical sigue funcionando
-        };
-        pageRec.setOnTouchListener(tl);
-        pageVid.setOnTouchListener(tl);
-        pageCfg.setOnTouchListener(tl);
-    }
-
-    /** 0 = HiCa (grabar), 1 = Vídeos, 2 = Ajustes */
-    private void showPage(int page) {
-        currentPage = page;
-        pageRec.setVisibility(page == 0 ? View.VISIBLE : View.GONE);
-        pageVid.setVisibility(page == 1 ? View.VISIBLE : View.GONE);
-        pageCfg.setVisibility(page == 2 ? View.VISIBLE : View.GONE);
-        int on = THEMES[themeIndex()][3], off = 0xFF9FA6D9;
-        tabRec.setTextColor(page == 0 ? on : off);
-        tabVid.setTextColor(page == 1 ? 0xFFFFF8E1 : off);
-        tabCfg.setTextColor(page == 2 ? 0xFFFFF8E1 : off);
-        if (page == 1) loadVideos();
-    }
-
     // ---------------------------------------------------------------- vídeos
 
     private void loadVideos() {
@@ -250,8 +253,7 @@ public class MainActivity extends Activity {
             ((TextView) row.findViewById(R.id.vName)).setText(it.name);
             String meta = fmt.format(new Date(it.dateMs)) + "  ·  " + Formatter.formatShortFileSize(this, it.size);
             ((TextView) row.findViewById(R.id.vMeta)).setText(meta);
-            ImageView thumb = row.findViewById(R.id.thumb);
-            loadThumb(it, thumb);
+            loadThumb(it, row.findViewById(R.id.thumb));
             row.findViewById(R.id.vPlay).setOnClickListener(v -> playVideo(it));
             row.setOnClickListener(v -> playVideo(it));
             row.findViewById(R.id.vDelete).setOnClickListener(v -> confirmDelete(it));
@@ -278,10 +280,9 @@ public class MainActivity extends Activity {
 
     private void playVideo(VideoStore.Item it) {
         try {
-            Intent i = new Intent(Intent.ACTION_VIEW)
+            startActivity(new Intent(Intent.ACTION_VIEW)
                     .setDataAndType(it.uri, "video/mp4")
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(i);
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
         } catch (Exception e) {
             Toast.makeText(this, "No hay ninguna app para reproducir el vídeo", Toast.LENGTH_LONG).show();
         }
@@ -300,32 +301,17 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    // ---------------------------------------------------------------- tema y estado
+
     private int themeIndex() {
         int t = Prefs.theme(this);
         return t >= 0 && t < THEMES.length ? t : 0;
     }
 
     private void applyTheme() {
-        int[] th = THEMES[themeIndex()];
-        int bg = th[0], card = th[1], accent = th[2], text = th[3], muted = th[4];
-
-        recRoot.setBackgroundColor(bg);
-        recTitle.setTextColor(text);
-        hint.setTextColor(muted);
-        if (pageRec.getVisibility() == View.VISIBLE) tabRec.setTextColor(text);
-
+        recRoot.setBackgroundColor(THEMES[themeIndex()][0]);
+        updateTabs(currentPage);
         refresh();
-        ((View) recRoot.getParent()).invalidate();
-
-        // Fondo general de la ventana acorde al tema activo en la pestaña grabar
-    }
-
-    private GradientDrawable oval(int fill, int strokeColor, int strokePx) {
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
-        g.setColor(fill);
-        if (strokePx > 0) g.setStroke(strokePx, strokeColor);
-        return g;
     }
 
     private GradientDrawable roundRect(int fill, int strokeColor, int strokePx, float radiusPx) {
@@ -348,7 +334,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(stateReceiver, f, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(stateReceiver, f);
         ui.post(tick);
-        if (pageVid.getVisibility() == View.VISIBLE) loadVideos();
+        if (currentPage == 1) loadVideos();
     }
 
     @Override
@@ -368,8 +354,7 @@ public class MainActivity extends Activity {
 
     private void startRec() {
         startForegroundService(new Intent(this, RecorderService.class).setAction(RecorderService.ACTION_START));
-        chip.setText("Preparando…");
-        showPage(0);
+        goToPage(0);
     }
 
     private boolean ensurePermissions() {
@@ -413,50 +398,24 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         int[] th = THEMES[themeIndex()];
-        int bg = th[0], accent = th[2], text = th[3], muted = th[4];
+        int bg = th[0], accent = th[2], btnBg = th[5], btnText = th[6];
 
         boolean busy = RecorderService.busy;
-        boolean rec = RecorderService.recording;
 
-        if (rec) {
-            chip.setText("●  Grabando");
-            chip.setTextColor(accent);
-            chip.setBackground(roundRect(withAlpha(accent, 0x22), accent, dp(1), dp(20)));
-        } else {
-            chip.setText(busy ? "Preparando…" : "Listo");
-            chip.setTextColor(muted);
-            chip.setBackground(roundRect(withAlpha(muted, 0x1A), 0, 0, dp(20)));
-        }
-
-        // Botón rectangular redondeado: "HiCa" en reposo; "Parar" mientras graba
-        if (busy) {
-            btnRec.setBackground(roundRect(bg, accent, dp(2), dp(18)));
-            btnRec.setText("Parar");
-            btnRec.setTextColor(accent);
-        } else {
-            btnRec.setBackground(roundRect(accent, 0, 0, dp(18)));
+        if (!busy) {
+            btnRec.setBackground(roundRect(btnBg, 0, 0, dp(18)));
             btnRec.setText("HiCa");
-            btnRec.setTextColor(0xFFFFFFFF);
-        }
-
-        if (busy && Prefs.volumeStop(this)) {
-            int p = Prefs.presses(this);
-            hint.setText(p == 1 ? "Pulsa un botón de volumen para parar"
-                    : "Pulsa " + p + " veces un botón de volumen para parar");
-        } else if (busy) {
-            hint.setText("Toca el botón para parar");
+            btnRec.setTextColor(btnText);
         } else {
-            hint.setText("Pulsa para grabar y apaga la pantalla");
+            btnRec.setBackground(roundRect(bg, accent, dp(2), dp(18)));
+            btnRec.setText(RecorderService.paused ? "En pausa · tocar para parar" : "Parar");
+            btnRec.setTextColor(accent);
         }
-        hint.setTextColor(muted);
 
         setEnabled(rgCam, !busy);
         setEnabled(rgQuality, !busy);
         setEnabled(rgOrient, !busy);
         setEnabled(rgTheme, !busy);
-        boolean presses = !busy && swVolume.isChecked();
-        setEnabled(rgPresses, presses);
-        lblPresses.setAlpha(swVolume.isChecked() ? 1f : 0.4f);
         swAudio.setEnabled(!busy);
         swVolume.setEnabled(!busy);
         swScreenOff.setEnabled(!busy);
@@ -466,10 +425,6 @@ public class MainActivity extends Activity {
 
         PowerManager pm = getSystemService(PowerManager.class);
         btnBattery.setVisibility(pm.isIgnoringBatteryOptimizations(getPackageName()) ? View.GONE : View.VISIBLE);
-    }
-
-    private static int withAlpha(int color, int alpha) {
-        return (alpha << 24) | (color & 0x00FFFFFF);
     }
 
     private static void setEnabled(ViewGroup g, boolean on) {

@@ -79,11 +79,14 @@ public class RecorderService extends Service {
 
     private static final String CHANNEL = "grabacion";
     private static final int NOTIF_ID = 7;
-    private static final int VIB_START = 0, VIB_STOP = 1, VIB_TICK = 2;
+    private static final int VIB_START = 0, VIB_STOP = 1, VIB_TICK = 2, VIB_PAUSE = 3;
+    private static final long DOUBLE_WINDOW = 450; // ms para distinguir 1 de 2 pulsaciones
     public static final String FOLDER = "HiCa";
 
-    /** Grabando de verdad */
+    /** Grabando de verdad (incluye en pausa) */
     public static volatile boolean recording = false;
+    /** Grabación en pausa */
+    public static volatile boolean paused = false;
     /** Preparando o grabando */
     public static volatile boolean busy = false;
     /** Inicio de la grabación (System.currentTimeMillis) */
@@ -109,8 +112,9 @@ public class RecorderService extends Service {
     private boolean volWatching = false;
     private int volMid, volOriginal;
     private int pressCount = 0;
-    private long firstPressAt = 0, lastPressAt = 0;
+    private long lastPressAt = 0;
     private BroadcastReceiver volReceiver;
+    private final Runnable singlePress = this::onSinglePress;
     private final Runnable volPoll = new Runnable() {
         @Override
         public void run() {
@@ -192,16 +196,16 @@ public class RecorderService extends Service {
 
         String text;
         if (Prefs.volumeStop(this)) {
-            int p = Prefs.presses(this);
-            text = p == 1 ? "Pulsa un botón de volumen para detener"
-                    : "Pulsa " + p + " veces un botón de volumen para detener";
+            text = "Volumen: 1 pulsación pausa · 2 terminan";
         } else {
             text = "Toca Detener para terminar";
         }
 
+        String title = !rec ? "Preparando cámara…" : paused ? "Grabación en pausa" : "Grabando vídeo";
+
         Notification.Builder b = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_rec)
-                .setContentTitle(rec ? "Grabando vídeo" : "Preparando cámara…")
+                .setContentTitle(title)
                 .setContentText(text)
                 .setOngoing(true)
                 .setColor(0xFF1A237E)
@@ -209,7 +213,7 @@ public class RecorderService extends Service {
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .addAction(new Notification.Action.Builder(
                         Icon.createWithResource(this, R.drawable.ic_stop), "Detener", piStop).build());
-        if (rec) {
+        if (rec && !paused) {
             b.setUsesChronometer(true).setShowWhen(true).setWhen(startedAt);
         }
         if (Build.VERSION.SDK_INT >= 31) {
@@ -404,6 +408,7 @@ public class RecorderService extends Service {
     private void onStarted() {
         if (stopping) return;
         recording = true;
+        paused = false;
         startedAt = System.currentTimeMillis();
         pressCount = 0;
         getSystemService(NotificationManager.class).notify(NOTIF_ID, buildNotification(true));
@@ -539,6 +544,7 @@ public class RecorderService extends Service {
         wakeLock = null;
 
         recording = false;
+        paused = false;
         busy = false;
 
         if (saved) {
@@ -615,7 +621,9 @@ public class RecorderService extends Service {
     private void releaseVolumeKeys() {
         boolean was = volWatching;
         volWatching = false;
+        pressCount = 0;
         main.removeCallbacks(volPoll);
+        main.removeCallbacks(singlePress);
         if (volReceiver != null) {
             try { unregisterReceiver(volReceiver); } catch (Exception ignored) {}
             volReceiver = null;
@@ -630,6 +638,10 @@ public class RecorderService extends Service {
         }
     }
 
+    /**
+     * 1 pulsación = pausar/reanudar; 2 pulsaciones seguidas = terminar y guardar.
+     * Esperamos una ventana corta tras la primera para ver si llega una segunda.
+     */
     private void onVolumePress() {
         if (!recording || stopping) return;
         long now = SystemClock.elapsedRealtime();
@@ -639,16 +651,38 @@ public class RecorderService extends Service {
             return;
         }
         lastPressAt = now;
-        if (pressCount == 0 || now - firstPressAt > 2500) {
-            pressCount = 0;
-            firstPressAt = now;
-        }
         pressCount++;
-        if (pressCount >= Prefs.presses(this)) {
+        if (pressCount >= 2) {
+            // Segunda pulsación dentro de la ventana: terminar
+            main.removeCallbacks(singlePress);
             pressCount = 0;
             stopRecording();
         } else {
-            vibrate(VIB_TICK);
+            // Primera: esperar por si viene una segunda; si no, pausar/reanudar
+            main.removeCallbacks(singlePress);
+            main.postDelayed(singlePress, DOUBLE_WINDOW);
+        }
+    }
+
+    private void onSinglePress() {
+        pressCount = 0;
+        togglePause();
+    }
+
+    private void togglePause() {
+        if (!recording || stopping || recorder == null) return;
+        try {
+            if (paused) {
+                recorder.resume();
+                paused = false;
+            } else {
+                recorder.pause();
+                paused = true;
+            }
+            vibrate(VIB_PAUSE);
+            getSystemService(NotificationManager.class).notify(NOTIF_ID, buildNotification(true));
+            broadcastState();
+        } catch (Exception ignored) {
         }
     }
 
@@ -702,6 +736,7 @@ public class RecorderService extends Service {
             if (v == null || !v.hasVibrator()) return;
             long[] pattern = kind == VIB_START ? new long[]{0, 150}
                     : kind == VIB_STOP ? new long[]{0, 90, 120, 90}
+                    : kind == VIB_PAUSE ? new long[]{0, 60}
                     : new long[]{0, 35};
             AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
             v.vibrate(VibrationEffect.createWaveform(pattern, -1), aa);

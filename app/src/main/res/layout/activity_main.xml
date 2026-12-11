@@ -5,60 +5,40 @@
     android:background="@color/bg"
     android:orientation="vertical">
 
-    <FrameLayout
+    <HorizontalScrollView
+        android:id="@+id/pager"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:scrollbars="none">
 
-        <!-- ============ PESTAÑA GRABAR ============ -->
-        <ScrollView
+        <LinearLayout
+            android:id="@+id/pagerInner"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
+
+        <!-- ============ PESTAÑA HICA (GRABAR) ============ -->
+        <FrameLayout
             android:id="@+id/pageRec"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:fillViewport="true">
+            android:layout_height="match_parent">
 
             <LinearLayout
                 android:id="@+id/recRoot"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:gravity="center_horizontal"
+                android:gravity="center"
                 android:orientation="vertical"
-                android:paddingStart="18dp"
-                android:paddingTop="26dp"
-                android:paddingEnd="18dp"
-                android:paddingBottom="26dp">
-
-                <TextView
-                    android:id="@+id/recTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="HiCa"
-                    android:textColor="@color/cream"
-                    android:textSize="24sp" />
-
-                <TextView
-                    android:id="@+id/chip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="40dp"
-                    android:background="@drawable/chip_idle"
-                    android:fontFamily="sans-serif-medium"
-                    android:paddingStart="16dp"
-                    android:paddingTop="7dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="7dp"
-                    android:text="Listo"
-                    android:textColor="@color/muted"
-                    android:textSize="13sp" />
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp">
 
                 <TextView
                     android:id="@+id/btnRec"
                     android:layout_width="match_parent"
-                    android:layout_height="72dp"
-                    android:layout_marginStart="24dp"
-                    android:layout_marginTop="40dp"
-                    android:layout_marginEnd="24dp"
+                    android:layout_height="76dp"
                     android:clickable="true"
                     android:focusable="true"
                     android:fontFamily="sans-serif-medium"
@@ -66,28 +46,15 @@
                     android:text="HiCa"
                     android:textColor="@color/cream"
                     android:textSize="24sp" />
-
-                <TextView
-                    android:id="@+id/hint"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
-                    android:gravity="center"
-                    android:paddingStart="24dp"
-                    android:paddingEnd="24dp"
-                    android:text="Pulsa para grabar y apaga la pantalla"
-                    android:textColor="@color/muted"
-                    android:textSize="13sp" />
             </LinearLayout>
-        </ScrollView>
+        </FrameLayout>
 
-        <!-- ============ PESTAÑA VÍDEOS ============ -->
+        <!-- ============ PESTAÑA RESOURCES ============ -->
         <ScrollView
             android:id="@+id/pageVid"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:fillViewport="true"
-            android:visibility="gone">
+            android:fillViewport="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -109,7 +76,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="sans-serif-medium"
-                        android:text="Vídeos"
+                        android:text="Resources"
                         android:textColor="@color/cream"
                         android:textSize="24sp" />
 
@@ -154,8 +121,7 @@
             android:id="@+id/pageCfg"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:fillViewport="true"
-            android:visibility="gone">
+            android:fillViewport="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -189,7 +155,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="Cambia los colores de la pantalla de grabar. Ábrela en la pestaña «Grabar» para verla."
+                        android:text="Cambia los colores de la pantalla de grabar. Ábrela en la pestaña «HiCa» para verla."
                         android:textColor="@color/muted"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -238,17 +204,15 @@
                     <Switch
                         android:id="@+id/swVolume"
                         style="@style/Toggle"
-                        android:text="Parar con los botones de volumen" />
+                        android:text="Controlar con los botones de volumen" />
 
                     <TextView
-                        android:id="@+id/lblPresses"
-                        style="@style/RowLabel"
-                        android:text="Pulsaciones para parar" />
-                    <RadioGroup android:id="@+id/rgPresses" style="@style/Seg">
-                        <RadioButton android:id="@+id/rbP1" style="@style/SegItem" android:text="1" />
-                        <RadioButton android:id="@+id/rbP2" style="@style/SegItem" android:text="2" />
-                        <RadioButton android:id="@+id/rbP3" style="@style/SegItem" android:text="3" />
-                    </RadioGroup>
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="1 pulsación: pausar o reanudar · 2 pulsaciones seguidas: terminar y guardar."
+                        android:textColor="@color/muted"
+                        android:textSize="12sp" />
 
                     <View style="@style/Divider" />
 
@@ -293,7 +257,9 @@
                     android:textSize="12sp" />
             </LinearLayout>
         </ScrollView>
-    </FrameLayout>
+
+        </LinearLayout>
+    </HorizontalScrollView>
 
     <!-- ============ BARRA DE PESTAÑAS ============ -->
     <LinearLayout
@@ -330,7 +296,7 @@
             android:gravity="center"
             android:paddingTop="14dp"
             android:paddingBottom="14dp"
-            android:text="Vídeos"
+            android:text="Resources"
             android:textColor="@color/muted"
             android:textSize="14sp" />
 
