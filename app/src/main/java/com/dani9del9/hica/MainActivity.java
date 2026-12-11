@@ -22,6 +22,7 @@ import android.util.Size;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
@@ -58,12 +59,17 @@ public class MainActivity extends Activity {
     private HorizontalScrollView pager;
     private View pageRec, pageVid, pageCfg, recRoot;
     private TextView tabRec, tabVid, tabCfg, btnBattery, btnRefresh, btnRec, vidEmpty;
+    private TextView clockTime, clockDate, clockBtnLabel;
+    private View skinMaps, skinChat, skinMusic, skinClock, mapFab, chatRow0, musicPlay, clockBtn;
+    private ImageView musicIcon;
     private LinearLayout vidList;
-    private RadioGroup rgCam, rgQuality, rgOrient, rgTheme;
+    private RadioGroup rgCam, rgQuality, rgOrient, rgTheme, rgSkin;
     private Switch swAudio, swVibrate, swVolume, swScreenOff;
 
     private int currentPage = 0;
     private int pageW = 0;
+    private int downScrollX = 0;
+    private VelocityTracker vt;
     private static final int REQ_ADMIN = 9;
     private final ExecutorService io = Executors.newFixedThreadPool(2);
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -103,6 +109,19 @@ public class MainActivity extends Activity {
         rgQuality = findViewById(R.id.rgQuality);
         rgOrient = findViewById(R.id.rgOrient);
         rgTheme = findViewById(R.id.rgTheme);
+        rgSkin = findViewById(R.id.rgSkin);
+        skinMaps = findViewById(R.id.skinMaps);
+        skinChat = findViewById(R.id.skinChat);
+        skinMusic = findViewById(R.id.skinMusic);
+        skinClock = findViewById(R.id.skinClock);
+        mapFab = findViewById(R.id.mapFab);
+        chatRow0 = findViewById(R.id.chatRow0);
+        musicPlay = findViewById(R.id.musicPlay);
+        musicIcon = findViewById(R.id.musicIcon);
+        clockBtn = findViewById(R.id.clockBtn);
+        clockTime = findViewById(R.id.clockTime);
+        clockDate = findViewById(R.id.clockDate);
+        clockBtnLabel = findViewById(R.id.clockBtnLabel);
         swAudio = findViewById(R.id.swAudio);
         swVibrate = findViewById(R.id.swVibrate);
         swVolume = findViewById(R.id.swVolume);
@@ -125,6 +144,11 @@ public class MainActivity extends Activity {
             Prefs.put(this, "theme", id == R.id.thNeon ? 1 : id == R.id.thAurora ? 2 : id == R.id.thRetro ? 3 : 0);
             applyTheme();
         });
+        rgSkin.setOnCheckedChangeListener((g, id) -> {
+            Prefs.put(this, "skin", id == R.id.skMaps ? 1 : id == R.id.skChat ? 2 : id == R.id.skMusic ? 3
+                    : id == R.id.skClock ? 4 : 0);
+            applySkin();
+        });
         swAudio.setOnCheckedChangeListener((v, on) -> Prefs.put(this, "audio", on));
         swVibrate.setOnCheckedChangeListener((v, on) -> Prefs.put(this, "vibrate", on));
         swScreenOff.setOnCheckedChangeListener((v, on) -> {
@@ -135,8 +159,14 @@ public class MainActivity extends Activity {
 
         btnRec.setOnClickListener(v -> toggle());
         btnBattery.setOnClickListener(v -> askBattery());
+        View.OnClickListener trig = v -> toggle();
+        mapFab.setOnClickListener(trig);
+        chatRow0.setOnClickListener(trig);
+        musicPlay.setOnClickListener(trig);
+        clockBtn.setOnClickListener(trig);
 
         setupPager();
+        applySkin();
         applyTheme();
     }
 
@@ -149,6 +179,8 @@ public class MainActivity extends Activity {
         check(o == Prefs.ORIENT_PORTRAIT ? R.id.rbPort : o == Prefs.ORIENT_LANDSCAPE ? R.id.rbLand : R.id.rbOAuto);
         int t = Prefs.theme(this);
         check(t == 1 ? R.id.thNeon : t == 2 ? R.id.thAurora : t == 3 ? R.id.thRetro : R.id.thClasico);
+        int sk = Prefs.skin(this);
+        check(sk == 1 ? R.id.skMaps : sk == 2 ? R.id.skChat : sk == 3 ? R.id.skMusic : sk == 4 ? R.id.skClock : R.id.skNone);
         swAudio.setChecked(Prefs.audio(this));
         swVibrate.setChecked(Prefs.vibrate(this));
         swVolume.setChecked(Prefs.volumeStop(this));
@@ -176,15 +208,37 @@ public class MainActivity extends Activity {
         });
 
         pager.setOnTouchListener((v, e) -> {
-            if (e.getActionMasked() == MotionEvent.ACTION_UP
-                    || e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-                if (pageW > 0) {
-                    int page = Math.max(0, Math.min(2, Math.round((float) pager.getScrollX() / pageW)));
-                    goToPage(page);
-                    return true; // consumimos el UP para que no haga fling largo
-                }
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downScrollX = pager.getScrollX();
+                    if (vt == null) vt = VelocityTracker.obtain(); else vt.clear();
+                    vt.addMovement(e);
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (vt != null) vt.addMovement(e);
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    if (pageW > 0) {
+                        float dx = pager.getScrollX() - downScrollX;
+                        float xvel = 0;
+                        if (vt != null) {
+                            vt.addMovement(e);
+                            vt.computeCurrentVelocity(1000);
+                            xvel = vt.getXVelocity();
+                            vt.recycle();
+                            vt = null;
+                        }
+                        int target = currentPage;
+                        // Basta arrastrar ~18% del ancho, o un flick, para cambiar de pestaña
+                        if (dx > pageW * 0.18f || xvel < -500) target = currentPage + 1;
+                        else if (dx < -pageW * 0.18f || xvel > 500) target = currentPage - 1;
+                        goToPage(Math.max(0, Math.min(2, target)));
+                        return true; // consumimos el UP: snap propio, sin fling largo
+                    }
+                    break;
             }
-            return false; // el resto: scroll horizontal que sigue al dedo
+            return false; // MOVE/DOWN: el scroll horizontal sigue al dedo
         });
     }
 
@@ -251,7 +305,8 @@ public class MainActivity extends Activity {
         for (VideoStore.Item it : items) {
             View row = inf.inflate(R.layout.item_video, vidList, false);
             ((TextView) row.findViewById(R.id.vName)).setText(it.name);
-            String meta = fmt.format(new Date(it.dateMs)) + "  ·  " + Formatter.formatShortFileSize(this, it.size);
+            String meta = fmt.format(new Date(it.dateMs)) + "  ·  " + fmtDuration(it.durationMs)
+                    + "  ·  " + Formatter.formatShortFileSize(this, it.size);
             ((TextView) row.findViewById(R.id.vMeta)).setText(meta);
             loadThumb(it, row.findViewById(R.id.thumb));
             row.findViewById(R.id.vPlay).setOnClickListener(v -> playVideo(it));
@@ -259,6 +314,13 @@ public class MainActivity extends Activity {
             row.findViewById(R.id.vDelete).setOnClickListener(v -> confirmDelete(it));
             vidList.addView(row);
         }
+    }
+
+    private static String fmtDuration(long ms) {
+        long s = Math.max(0, ms / 1000);
+        long h = s / 3600, m = (s / 60) % 60, sec = s % 60;
+        return h > 0 ? String.format(Locale.US, "%d:%02d:%02d", h, m, sec)
+                : String.format(Locale.US, "%d:%02d", m, sec);
     }
 
     private void loadThumb(VideoStore.Item it, ImageView target) {
@@ -311,6 +373,17 @@ public class MainActivity extends Activity {
     private void applyTheme() {
         recRoot.setBackgroundColor(THEMES[themeIndex()][0]);
         updateTabs(currentPage);
+        refresh();
+    }
+
+    /** Muestra el camuflaje elegido (o la pantalla HiCa normal). */
+    private void applySkin() {
+        int s = Prefs.skin(this);
+        recRoot.setVisibility(s == 0 ? View.VISIBLE : View.GONE);
+        skinMaps.setVisibility(s == 1 ? View.VISIBLE : View.GONE);
+        skinChat.setVisibility(s == 2 ? View.VISIBLE : View.GONE);
+        skinMusic.setVisibility(s == 3 ? View.VISIBLE : View.GONE);
+        skinClock.setVisibility(s == 4 ? View.VISIBLE : View.GONE);
         refresh();
     }
 
@@ -402,13 +475,18 @@ public class MainActivity extends Activity {
 
         boolean busy = RecorderService.busy;
 
+        int yellow = 0xFFFFC107;
         if (!busy) {
             btnRec.setBackground(roundRect(btnBg, 0, 0, dp(18)));
             btnRec.setText("HiCa");
             btnRec.setTextColor(btnText);
+        } else if (RecorderService.paused) {
+            btnRec.setBackground(roundRect(bg, yellow, dp(2), dp(18)));
+            btnRec.setText("En pausa");
+            btnRec.setTextColor(yellow);
         } else {
             btnRec.setBackground(roundRect(bg, accent, dp(2), dp(18)));
-            btnRec.setText(RecorderService.paused ? "En pausa · tocar para parar" : "Parar");
+            btnRec.setText("Parar");
             btnRec.setTextColor(accent);
         }
 
@@ -425,6 +503,19 @@ public class MainActivity extends Activity {
 
         PowerManager pm = getSystemService(PowerManager.class);
         btnBattery.setVisibility(pm.isIgnoringBatteryOptimizations(getPackageName()) ? View.GONE : View.VISIBLE);
+
+        updateSkinState(busy);
+    }
+
+    private void updateSkinState(boolean busy) {
+        int s = Prefs.skin(this);
+        if (s == 3) {
+            musicIcon.setImageResource(busy ? R.drawable.ic_pause2 : R.drawable.ic_play);
+        } else if (s == 4) {
+            clockTime.setText(new SimpleDateFormat("H:mm", new Locale("es", "ES")).format(new Date()));
+            clockDate.setText(new SimpleDateFormat("EEEE, d 'de' MMMM", new Locale("es", "ES")).format(new Date()));
+            clockBtnLabel.setText(busy ? "Detener" : "Iniciar");
+        }
     }
 
     private static void setEnabled(ViewGroup g, boolean on) {

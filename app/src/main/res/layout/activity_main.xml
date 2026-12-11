@@ -47,6 +47,11 @@
                     android:textColor="@color/cream"
                     android:textSize="24sp" />
             </LinearLayout>
+
+            <include layout="@layout/skin_maps" />
+            <include layout="@layout/skin_chat" />
+            <include layout="@layout/skin_music" />
+            <include layout="@layout/skin_clock" />
         </FrameLayout>
 
         <!-- ============ PESTAÑA RESOURCES ============ -->
@@ -155,7 +160,28 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="Cambia los colores de la pantalla de grabar. Ábrela en la pestaña «HiCa» para verla."
+                        android:text="Colores de la pantalla de grabar (cuando el camuflaje está en «Ninguno»)."
+                        android:textColor="@color/muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- Camuflaje -->
+                <TextView style="@style/SectionTitle" android:text="Camuflaje de la pantalla" />
+
+                <LinearLayout style="@style/Card">
+                    <RadioGroup android:id="@+id/rgSkin" style="@style/Seg">
+                        <RadioButton android:id="@+id/skNone" style="@style/SegItem" android:text="Ninguno" />
+                        <RadioButton android:id="@+id/skMaps" style="@style/SegItem" android:text="Mapas" />
+                        <RadioButton android:id="@+id/skChat" style="@style/SegItem" android:text="Chat" />
+                        <RadioButton android:id="@+id/skMusic" style="@style/SegItem" android:text="Música" />
+                        <RadioButton android:id="@+id/skClock" style="@style/SegItem" android:text="Reloj" />
+                    </RadioGroup>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="La pantalla «HiCa» se ve como una app genérica de aspecto cotidiano. Tocas su elemento principal (el botón del mapa, el primer chat, el play o el botón del cronómetro) y empieza o para la grabación. Son diseños propios, no imitan ninguna app concreta."
                         android:textColor="@color/muted"
                         android:textSize="12sp" />
                 </LinearLayout>

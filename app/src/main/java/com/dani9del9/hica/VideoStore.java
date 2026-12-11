@@ -21,13 +21,15 @@ public final class VideoStore {
         public final String name;
         public final long dateMs;
         public final long size;
+        public final long durationMs;
         public final String data; // ruta de fichero (solo en Android < 29)
 
-        Item(Uri uri, String name, long dateMs, long size, String data) {
+        Item(Uri uri, String name, long dateMs, long size, long durationMs, String data) {
             this.uri = uri;
             this.name = name;
             this.dateMs = dateMs;
             this.size = size;
+            this.durationMs = durationMs;
             this.data = data;
         }
     }
@@ -44,6 +46,7 @@ public final class VideoStore {
         proj.add(MediaStore.Video.Media.DISPLAY_NAME);
         proj.add(MediaStore.Video.Media.DATE_ADDED);
         proj.add(MediaStore.Video.Media.SIZE);
+        proj.add(MediaStore.Video.Media.DURATION);
         if (!modern) proj.add(MediaStore.Video.Media.DATA);
 
         String sel;
@@ -63,15 +66,17 @@ public final class VideoStore {
             int iName = cur.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME);
             int iDate = cur.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED);
             int iSize = cur.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE);
+            int iDur = cur.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION);
             int iData = modern ? -1 : cur.getColumnIndexOrThrow(MediaStore.Video.Media.DATA);
             while (cur.moveToNext()) {
                 long id = cur.getLong(iId);
                 String name = cur.getString(iName);
                 long date = cur.getLong(iDate) * 1000L;
                 long size = cur.getLong(iSize);
+                long dur = cur.getLong(iDur);
                 String data = iData >= 0 ? cur.getString(iData) : null;
                 Uri uri = ContentUris.withAppendedId(coll, id);
-                out.add(new Item(uri, name == null ? "vídeo" : name, date, size, data));
+                out.add(new Item(uri, name == null ? "vídeo" : name, date, size, dur, data));
             }
         } catch (Exception ignored) {
         }

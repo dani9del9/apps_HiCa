@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/skinClock"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0E0E10"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="28dp">
+
+    <TextView
+        android:id="@+id/clockTime"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-thin"
+        android:fontFeatureSettings="tnum"
+        android:text="9:41"
+        android:textColor="#FFFFFF"
+        android:textSize="76sp" />
+
+    <TextView
+        android:id="@+id/clockDate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="hoy"
+        android:textColor="#9AA0A6"
+        android:textSize="16sp" />
+
+    <FrameLayout
+        android:id="@+id/clockBtn"
+        android:layout_width="104dp"
+        android:layout_height="104dp"
+        android:layout_marginTop="48dp"
+        android:background="@drawable/sk_clockbtn"
+        android:clickable="true"
+        android:focusable="true">
+
+        <TextView
+            android:id="@+id/clockBtnLabel"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:text="Iniciar"
+            android:textColor="#8AB4F8"
+            android:textSize="16sp" />
+    </FrameLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="Cronómetro"
+        android:textColor="#5F6368"
+        android:textSize="13sp" />
+</LinearLayout>

@@ -2,13 +2,10 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- ojo cerrado -->
-    <path android:pathData="M31.6,51.2Q54,70.8 76.4,51.2"
-        android:strokeColor="#FFFFF8E1" android:strokeWidth="4.2" android:strokeLineCap="round" />
+    <!-- ojo cerrado (centrado) -->
+    <path android:pathData="M31.6,49.6Q54,69.2 76.4,49.6"
+        android:strokeColor="#FFFFF8E1" android:strokeWidth="4.4" android:strokeLineCap="round" />
     <!-- pestañas -->
-    <path android:pathData="M38.6,58.2L34.4,65.2M47.7,61.9L45.6,69.6M60.3,61.9L62.4,69.6M69.4,58.2L73.6,65.2"
-        android:strokeColor="#FFFFF8E1" android:strokeWidth="3.5" android:strokeLineCap="round" />
-    <!-- punto REC -->
-    <path android:fillColor="#FFE53935"
-        android:pathData="M72.2,37.2m-5.6,0a5.6,5.6 0,1 1,11.2 0a5.6,5.6 0,1 1,-11.2 0" />
+    <path android:pathData="M38.6,56.6L34.4,63.6M47.7,60.3L45.6,68.0M60.3,60.3L62.4,68.0M69.4,56.6L73.6,63.6"
+        android:strokeColor="#FFFFF8E1" android:strokeWidth="3.6" android:strokeLineCap="round" />
 </vector>

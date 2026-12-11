@@ -79,7 +79,7 @@ public class RecorderService extends Service {
 
     private static final String CHANNEL = "grabacion";
     private static final int NOTIF_ID = 7;
-    private static final int VIB_START = 0, VIB_STOP = 1, VIB_TICK = 2, VIB_PAUSE = 3;
+    private static final int VIB_START = 0, VIB_STOP = 1, VIB_TICK = 2, VIB_PAUSE = 3, VIB_PAUSE_TICK = 4;
     private static final long DOUBLE_WINDOW = 450; // ms para distinguir 1 de 2 pulsaciones
     public static final String FOLDER = "HiCa";
 
@@ -115,6 +115,15 @@ public class RecorderService extends Service {
     private long lastPressAt = 0;
     private BroadcastReceiver volReceiver;
     private final Runnable singlePress = this::onSinglePress;
+    private final Runnable pausePulse = new Runnable() {
+        @Override
+        public void run() {
+            if (paused) {
+                vibrate(VIB_PAUSE_TICK);
+                main.postDelayed(this, 500);
+            }
+        }
+    };
     private final Runnable volPoll = new Runnable() {
         @Override
         public void run() {
@@ -624,6 +633,7 @@ public class RecorderService extends Service {
         pressCount = 0;
         main.removeCallbacks(volPoll);
         main.removeCallbacks(singlePress);
+        main.removeCallbacks(pausePulse);
         if (volReceiver != null) {
             try { unregisterReceiver(volReceiver); } catch (Exception ignored) {}
             volReceiver = null;
@@ -675,9 +685,11 @@ public class RecorderService extends Service {
             if (paused) {
                 recorder.resume();
                 paused = false;
+                main.removeCallbacks(pausePulse);
             } else {
                 recorder.pause();
                 paused = true;
+                main.postDelayed(pausePulse, 500);
             }
             vibrate(VIB_PAUSE);
             getSystemService(NotificationManager.class).notify(NOTIF_ID, buildNotification(true));
@@ -735,8 +747,9 @@ public class RecorderService extends Service {
             Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
             if (v == null || !v.hasVibrator()) return;
             long[] pattern = kind == VIB_START ? new long[]{0, 150}
-                    : kind == VIB_STOP ? new long[]{0, 90, 120, 90}
+                    : kind == VIB_STOP ? new long[]{0, 90, 120, 90, 120, 90}
                     : kind == VIB_PAUSE ? new long[]{0, 60}
+                    : kind == VIB_PAUSE_TICK ? new long[]{0, 20}
                     : new long[]{0, 35};
             AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
             v.vibrate(VibrationEffect.createWaveform(pattern, -1), aa);
@@ -748,6 +761,7 @@ public class RecorderService extends Service {
         try {
             sendBroadcast(new Intent(ACTION_STATE).setPackage(getPackageName()));
             TileService.requestListeningState(this, new ComponentName(this, RecordTileService.class));
+            HicaWidget.refresh(this);
         } catch (Exception ignored) {
         }
     }

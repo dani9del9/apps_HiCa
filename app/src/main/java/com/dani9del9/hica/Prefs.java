@@ -31,6 +31,8 @@ public final class Prefs {
     public static int theme(Context c) { return sp(c).getInt("theme", 0); }
     /** Apagar la pantalla al empezar a grabar (requiere administrador de dispositivo) */
     public static boolean screenOff(Context c) { return sp(c).getBoolean("screenOff", false); }
+    /** Camuflaje de la pantalla de grabar: 0 ninguno, 1 mapas, 2 chat, 3 música, 4 reloj */
+    public static int skin(Context c) { return sp(c).getInt("skin", 0); }
 
     public static void put(Context c, String key, boolean v) { sp(c).edit().putBoolean(key, v).apply(); }
     public static void put(Context c, String key, int v) { sp(c).edit().putInt(key, v).apply(); }
