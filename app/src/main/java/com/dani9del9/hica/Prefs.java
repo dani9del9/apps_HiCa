@@ -7,15 +7,20 @@ import android.content.SharedPreferences;
 public final class Prefs {
     private Prefs() {}
 
+    public static final int AUTO = 0;
+    public static final int ORIENT_PORTRAIT = 1;
+    public static final int ORIENT_LANDSCAPE = 2;
+
     public static SharedPreferences sp(Context c) {
         return c.getSharedPreferences("cfg", Context.MODE_PRIVATE);
     }
 
     /** true = cámara delantera */
     public static boolean front(Context c) { return sp(c).getBoolean("front", false); }
-    /** 2160, 1080, 720 o 480 */
-    public static int quality(Context c) { return sp(c).getInt("quality", 1080); }
-    public static boolean landscape(Context c) { return sp(c).getBoolean("landscape", false); }
+    /** 0 = automática, o 2160, 1080, 720, 480 */
+    public static int quality(Context c) { return sp(c).getInt("quality", AUTO); }
+    /** 0 = automática, 1 = vertical, 2 = horizontal */
+    public static int orient(Context c) { return sp(c).getInt("orient", AUTO); }
     public static boolean audio(Context c) { return sp(c).getBoolean("audio", true); }
     public static boolean vibrate(Context c) { return sp(c).getBoolean("vibrate", true); }
     /** Detener con los botones de volumen */

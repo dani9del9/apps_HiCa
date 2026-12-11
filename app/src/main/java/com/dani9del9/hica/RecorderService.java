@@ -7,13 +7,20 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
@@ -23,12 +30,11 @@ import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
+import android.media.AudioManager;
 import android.media.AudioTrack;
+import android.media.CamcorderProfile;
 import android.media.MediaRecorder;
 import android.media.MediaScannerConnection;
-import android.media.VolumeProvider;
-import android.media.session.MediaSession;
-import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -53,12 +59,16 @@ import java.text.SimpleDateFormat;
 import java.util.Collections;
 import java.util.Date;
 import java.util.Locale;
+import java.util.function.IntConsumer;
 
 /**
  * Servicio en primer plano que graba vídeo con Camera2 + MediaRecorder sin vista previa,
- * así que sigue grabando con la pantalla apagada. Los botones de volumen se capturan con
- * una MediaSession de volumen "remoto" (más un audio silencioso en bucle para que el sistema
- * le envíe las teclas también con la pantalla apagada).
+ * así que sigue grabando con la pantalla apagada.
+ *
+ * Botones de volumen: mientras graba reproduce silencio en bucle (así Android aplica las
+ * teclas de volumen al volumen multimedia también con la pantalla apagada), pone el volumen
+ * multimedia en un valor intermedio y vigila si cambia. Cada cambio = una pulsación; el
+ * volumen se devuelve a su sitio al momento y al terminar se restaura el original.
  */
 public class RecorderService extends Service {
 
@@ -85,16 +95,29 @@ public class RecorderService extends Service {
     private CameraCaptureSession session;
     private MediaRecorder recorder;
     private PowerManager.WakeLock wakeLock;
-    private MediaSession mediaSession;
-    private AudioTrack silence;
     private Uri outUri;
     private ParcelFileDescriptor outPfd;
     private File outFile;
     private boolean withAudio;
+    private boolean stabilization;
     private boolean stopping = false;
 
+    // Volumen
+    private AudioManager audio;
+    private AudioTrack silence;
+    private boolean volWatching = false;
+    private int volMid, volOriginal;
     private int pressCount = 0;
     private long firstPressAt = 0, lastPressAt = 0;
+    private BroadcastReceiver volReceiver;
+    private final Runnable volPoll = new Runnable() {
+        @Override
+        public void run() {
+            if (!volWatching) return;
+            checkVolume();
+            main.postDelayed(this, 80);
+        }
+    };
 
     @Override
     public IBinder onBind(Intent intent) { return null; }
@@ -180,6 +203,7 @@ public class RecorderService extends Service {
                 .setContentTitle(rec ? "Grabando vídeo" : "Preparando cámara…")
                 .setContentText(text)
                 .setOngoing(true)
+                .setColor(0xFF1A237E)
                 .setContentIntent(piOpen)
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .addAction(new Notification.Action.Builder(
@@ -195,7 +219,6 @@ public class RecorderService extends Service {
 
     // ---------------------------------------------------------------- grabación
 
-    @SuppressLint("MissingPermission")
     private void startRecording() {
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             fail("Falta el permiso de cámara");
@@ -210,6 +233,53 @@ public class RecorderService extends Service {
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HiCa:grabacion");
         wakeLock.acquire();
 
+        int orient = Prefs.orient(this);
+        if (orient == Prefs.ORIENT_PORTRAIT) beginCamera(0);
+        else if (orient == Prefs.ORIENT_LANDSCAPE) beginCamera(270);
+        else detectOrientation(this::beginCamera);
+    }
+
+    /** Orientación automática: lee el acelerómetro una vez (0, 90, 180 o 270). */
+    private void detectOrientation(IntConsumer next) {
+        SensorManager sm = getSystemService(SensorManager.class);
+        Sensor acc = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        if (acc == null) {
+            next.accept(0);
+            return;
+        }
+        final boolean[] done = {false};
+        final SensorEventListener l = new SensorEventListener() {
+            @Override
+            public void onSensorChanged(SensorEvent ev) {
+                if (done[0]) return;
+                done[0] = true;
+                sm.unregisterListener(this);
+                next.accept(orientationFrom(ev.values));
+            }
+
+            @Override
+            public void onAccuracyChanged(Sensor s, int a) {}
+        };
+        sm.registerListener(l, acc, SensorManager.SENSOR_DELAY_UI, main);
+        main.postDelayed(() -> {
+            if (done[0]) return;
+            done[0] = true;
+            sm.unregisterListener(l);
+            next.accept(0);
+        }, 600);
+    }
+
+    private static int orientationFrom(float[] v) {
+        float x = -v[0], y = -v[1], z = v[2];
+        if ((x * x + y * y) * 4 < z * z) return 0; // tumbado boca arriba/abajo
+        int o = 90 - Math.round((float) Math.toDegrees(Math.atan2(-y, x)));
+        o = ((o % 360) + 360) % 360;
+        return ((o + 45) / 90 * 90) % 360;
+    }
+
+    @SuppressLint("MissingPermission")
+    private void beginCamera(int deviceDeg) {
+        if (stopping) return;
         try {
             CameraManager cm = getSystemService(CameraManager.class);
             String camId = pickCamera(cm, Prefs.front(this));
@@ -227,13 +297,35 @@ public class RecorderService extends Service {
                 fail("La cámara no permite grabar vídeo");
                 return;
             }
-            Size size = pickSize(map.getOutputSizes(MediaRecorder.class), Prefs.quality(this));
+            int[] stab = chars.get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES);
+            stabilization = false;
+            if (stab != null) {
+                for (int m : stab) {
+                    if (m == CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON) stabilization = true;
+                }
+            }
 
-            // Orientación del móvil: 0 = vertical, 270 = horizontal (girado a la izquierda)
-            int dev = Prefs.landscape(this) ? 270 : 0;
-            int hint = isFront ? (sensor - dev + 360) % 360 : (sensor + dev) % 360;
+            Size[] sizes = map.getOutputSizes(MediaRecorder.class);
+            int q = Prefs.quality(this);
+            Size size = null;
+            int br = 0, fps = 30;
+            if (q == Prefs.AUTO) {
+                CamcorderProfile p = autoProfile(camId);
+                if (p != null && contains(sizes, p.videoFrameWidth, p.videoFrameHeight)) {
+                    size = new Size(p.videoFrameWidth, p.videoFrameHeight);
+                    br = p.videoBitRate;
+                    fps = Math.max(15, Math.min(p.videoFrameRate, 30));
+                } else {
+                    size = pickSize(sizes, 1080);
+                }
+            } else {
+                size = pickSize(sizes, q);
+            }
+            if (br <= 0) br = bitrate(size);
 
-            setupRecorder(size, hint);
+            int hint = isFront ? (sensor - deviceDeg + 360) % 360 : (sensor + deviceDeg) % 360;
+
+            setupRecorder(size, hint, br, fps);
 
             cm.openCamera(camId, new CameraDevice.StateCallback() {
                 @Override
@@ -261,6 +353,19 @@ public class RecorderService extends Service {
         }
     }
 
+    @SuppressWarnings("deprecation")
+    private static CamcorderProfile autoProfile(String camId) {
+        try {
+            int id = Integer.parseInt(camId);
+            int ql = CamcorderProfile.hasProfile(id, CamcorderProfile.QUALITY_1080P)
+                    ? CamcorderProfile.QUALITY_1080P : CamcorderProfile.QUALITY_HIGH;
+            if (!CamcorderProfile.hasProfile(id, ql)) return null;
+            return CamcorderProfile.get(id, ql);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private void startSession(CameraDevice cd) {
         try {
             final Surface surface = recorder.getSurface();
@@ -273,6 +378,10 @@ public class RecorderService extends Service {
                         CaptureRequest.Builder b = cd.createCaptureRequest(CameraDevice.TEMPLATE_RECORD);
                         b.addTarget(surface);
                         b.set(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_AUTO);
+                        if (stabilization) {
+                            b.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
+                                    CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON);
+                        }
                         s.setRepeatingRequest(b.build(), null, camHandler);
                         recorder.start();
                         main.post(RecorderService.this::onStarted);
@@ -302,15 +411,15 @@ public class RecorderService extends Service {
         broadcastState();
     }
 
-    private void setupRecorder(Size size, int hint) throws IOException {
+    private void setupRecorder(Size size, int hint, int bitrate, int fps) throws IOException {
         recorder = Build.VERSION.SDK_INT >= 31 ? new MediaRecorder(this) : new MediaRecorder();
         if (withAudio) recorder.setAudioSource(MediaRecorder.AudioSource.CAMCORDER);
         recorder.setVideoSource(MediaRecorder.VideoSource.SURFACE);
         recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
         openOutput();
         recorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
-        recorder.setVideoEncodingBitRate(bitrate(size));
-        recorder.setVideoFrameRate(30);
+        recorder.setVideoEncodingBitRate(bitrate);
+        recorder.setVideoFrameRate(fps);
         recorder.setVideoSize(size.getWidth(), size.getHeight());
         if (withAudio) {
             recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
@@ -431,33 +540,41 @@ public class RecorderService extends Service {
 
     private void setupVolumeKeys() {
         try {
-            mediaSession = new MediaSession(this, "HiCa");
-            VolumeProvider vp = new VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 100, 50) {
-                @Override
-                public void onAdjustVolume(int direction) {
-                    if (direction != 0) main.post(() -> onVolumePress());
-                }
-
-                @Override
-                public void onSetVolumeTo(int volume) {
-                    main.post(() -> onVolumePress());
-                }
-            };
-            mediaSession.setPlaybackToRemote(vp);
-            mediaSession.setPlaybackState(new PlaybackState.Builder()
-                    .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE)
-                    .setState(PlaybackState.STATE_PLAYING, 0, 1f)
-                    .build());
-            mediaSession.setActive(true);
+            audio = getSystemService(AudioManager.class);
             startSilence();
+            int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            volOriginal = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+            volMid = Math.max(1, max / 2);
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, volMid, 0);
+            volWatching = true;
+
+            // Aviso inmediato del sistema cuando cambia el volumen (además del sondeo)
+            volReceiver = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context c, Intent i) { checkVolume(); }
+            };
+            IntentFilter f = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(volReceiver, f, Context.RECEIVER_EXPORTED);
+            else registerReceiver(volReceiver, f);
+
+            main.postDelayed(volPoll, 300);
         } catch (Exception e) {
             toast("No se pudieron activar los botones de volumen");
         }
     }
 
+    private void checkVolume() {
+        if (!volWatching || audio == null) return;
+        int v = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+        if (v != volMid) {
+            try { audio.setStreamVolume(AudioManager.STREAM_MUSIC, volMid, 0); } catch (Exception ignored) {}
+            onVolumePress();
+        }
+    }
+
     /**
-     * Con la pantalla apagada Android solo reenvía las teclas de volumen si hay audio
-     * "sonando", así que reproducimos silencio en bucle.
+     * Con la pantalla apagada Android solo aplica las teclas de volumen al volumen multimedia
+     * si hay audio "sonando", así que reproducimos silencio en bucle.
      */
     private void startSilence() {
         int rate = 44100;
@@ -482,28 +599,33 @@ public class RecorderService extends Service {
     }
 
     private void releaseVolumeKeys() {
+        boolean was = volWatching;
+        volWatching = false;
+        main.removeCallbacks(volPoll);
+        if (volReceiver != null) {
+            try { unregisterReceiver(volReceiver); } catch (Exception ignored) {}
+            volReceiver = null;
+        }
+        if (was && audio != null) {
+            try { audio.setStreamVolume(AudioManager.STREAM_MUSIC, volOriginal, 0); } catch (Exception ignored) {}
+        }
         if (silence != null) {
             try { silence.stop(); } catch (Exception ignored) {}
             try { silence.release(); } catch (Exception ignored) {}
             silence = null;
         }
-        if (mediaSession != null) {
-            try { mediaSession.setActive(false); } catch (Exception ignored) {}
-            try { mediaSession.release(); } catch (Exception ignored) {}
-            mediaSession = null;
-        }
     }
 
     private void onVolumePress() {
-        if (!recording) return;
+        if (!recording || stopping) return;
         long now = SystemClock.elapsedRealtime();
-        // Ignora las repeticiones automáticas al mantener pulsado
-        if (now - lastPressAt < 150) {
+        // Mantener pulsado genera repeticiones: cuentan como una sola pulsación
+        if (now - lastPressAt < 180) {
             lastPressAt = now;
             return;
         }
         lastPressAt = now;
-        if (pressCount == 0 || now - firstPressAt > 2000) {
+        if (pressCount == 0 || now - firstPressAt > 2500) {
             pressCount = 0;
             firstPressAt = now;
         }
@@ -526,6 +648,11 @@ public class RecorderService extends Service {
             if (f != null && f == wanted) return id;
         }
         return ids.length > 0 ? ids[0] : null;
+    }
+
+    private static boolean contains(Size[] sizes, int w, int h) {
+        for (Size s : sizes) if (s.getWidth() == w && s.getHeight() == h) return true;
+        return false;
     }
 
     private static Size pickSize(Size[] sizes, int quality) {

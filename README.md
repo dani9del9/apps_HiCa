@@ -16,9 +16,13 @@ También puedes parar desde la notificación («Detener»), desde el acceso dire
 ## Cómo funciona
 - `RecorderService`: servicio en primer plano (tipo cámara + micrófono) con Camera2 + MediaRecorder,
   **sin vista previa**, así que no necesita la pantalla. Mantiene un wakelock parcial.
-- Botones de volumen: una `MediaSession` con volumen remoto (`VolumeProvider`) recibe las
-  pulsaciones. Para que Android se las envíe también con la pantalla apagada, reproduce
-  **silencio en bucle** mientras graba (no se oye nada).
+- Botones de volumen: mientras graba reproduce **silencio en bucle** (así Android aplica las
+  teclas al volumen multimedia también con la pantalla apagada), pone el volumen multimedia
+  a la mitad y vigila si cambia. Cada cambio cuenta como pulsación; el volumen vuelve a su
+  sitio al momento y al terminar se restaura el que tenías.
+- Calidad «Auto»: perfil de vídeo recomendado por el fabricante para esa cámara (hasta 1080p).
+- Orientación «Auto»: lee el acelerómetro al empezar (vertical, horizontal o boca abajo).
+- Estabilización de vídeo activada si la cámara la soporta.
 - Sin dependencias externas (solo el SDK de Android). minSdk 26 (Android 8), targetSdk 34.
 
 ## Notas

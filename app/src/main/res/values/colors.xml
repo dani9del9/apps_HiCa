@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_bg">#1A237E</color>
+    <color name="bg">#0B1033</color>
+    <color name="surface">#151B4D</color>
+    <color name="surface2">#0F1440</color>
+    <color name="navy">#1A237E</color>
+    <color name="cream">#FFF8E1</color>
+    <color name="muted">#9FA6D9</color>
+    <color name="red">#E53935</color>
 </resources>
