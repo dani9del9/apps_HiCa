@@ -2,11 +2,13 @@ package com.dani9del9.hica;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.admin.DevicePolicyManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -14,6 +16,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.RadioButton;
@@ -28,10 +31,23 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
 
-    private TextView timer, chip, hint, btnBattery, lblPresses;
-    private View btnRec;
-    private RadioGroup rgCam, rgQuality, rgOrient, rgPresses;
-    private Switch swAudio, swVibrate, swVolume;
+    /** Temas de la pantalla de grabar: {fondo, tarjeta, acento, texto, apagado}. */
+    private static final int[][] THEMES = {
+            // Clásico (azul noche del icono)
+            {0xFF0B1033, 0xFF151B4D, 0xFFE53935, 0xFFFFF8E1, 0xFF9FA6D9},
+            // Neón
+            {0xFF05060A, 0xFF0E1117, 0xFF00E5C0, 0xFFE6FFFA, 0xFF4DD0B5},
+            // Aurora
+            {0xFF1A0B3D, 0xFF2A1458, 0xFFFF4D9D, 0xFFFFE9F3, 0xFFC79BE0},
+            // Retro
+            {0xFF1C1408, 0xFF2E2212, 0xFFE8A33D, 0xFFFFF3D6, 0xFFC9A86B},
+    };
+
+    private View pageRec, pageCfg, recRoot;
+    private TextView tabRec, tabCfg, timer, chip, hint, recTitle, btnBattery, lblPresses, btnRec;
+    private RadioGroup rgCam, rgQuality, rgOrient, rgPresses, rgTheme;
+    private Switch swAudio, swVibrate, swVolume, swScreenOff;
+    private static final int REQ_ADMIN = 9;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private final Runnable tick = new Runnable() {
@@ -52,6 +68,12 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         setContentView(R.layout.activity_main);
 
+        pageRec = findViewById(R.id.pageRec);
+        pageCfg = findViewById(R.id.pageCfg);
+        recRoot = findViewById(R.id.recRoot);
+        tabRec = findViewById(R.id.tabRec);
+        tabCfg = findViewById(R.id.tabCfg);
+        recTitle = findViewById(R.id.recTitle);
         timer = findViewById(R.id.timer);
         chip = findViewById(R.id.chip);
         hint = findViewById(R.id.hint);
@@ -62,11 +84,16 @@ public class MainActivity extends Activity {
         rgQuality = findViewById(R.id.rgQuality);
         rgOrient = findViewById(R.id.rgOrient);
         rgPresses = findViewById(R.id.rgPresses);
+        rgTheme = findViewById(R.id.rgTheme);
         swAudio = findViewById(R.id.swAudio);
         swVibrate = findViewById(R.id.swVibrate);
         swVolume = findViewById(R.id.swVolume);
+        swScreenOff = findViewById(R.id.swScreenOff);
 
         loadSettings();
+
+        tabRec.setOnClickListener(v -> showPage(true));
+        tabCfg.setOnClickListener(v -> showPage(false));
 
         rgCam.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "front", id == R.id.rbFront));
         rgQuality.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "quality",
@@ -76,8 +103,19 @@ public class MainActivity extends Activity {
                 id == R.id.rbPort ? Prefs.ORIENT_PORTRAIT : id == R.id.rbLand ? Prefs.ORIENT_LANDSCAPE : Prefs.AUTO));
         rgPresses.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "presses",
                 id == R.id.rbP3 ? 3 : id == R.id.rbP2 ? 2 : 1));
+        rgTheme.setOnCheckedChangeListener((g, id) -> {
+            Prefs.put(this, "theme", id == R.id.thNeon ? 1 : id == R.id.thAurora ? 2 : id == R.id.thRetro ? 3 : 0);
+            applyTheme();
+        });
         swAudio.setOnCheckedChangeListener((v, on) -> Prefs.put(this, "audio", on));
         swVibrate.setOnCheckedChangeListener((v, on) -> Prefs.put(this, "vibrate", on));
+        swScreenOff.setOnCheckedChangeListener((v, on) -> {
+            if (on && !adminActive()) {
+                requestAdmin();
+            } else {
+                Prefs.put(this, "screenOff", on);
+            }
+        });
         swVolume.setOnCheckedChangeListener((v, on) -> {
             Prefs.put(this, "volumeStop", on);
             refresh();
@@ -85,6 +123,9 @@ public class MainActivity extends Activity {
 
         btnRec.setOnClickListener(v -> toggle());
         btnBattery.setOnClickListener(v -> askBattery());
+
+        showPage(true);
+        applyTheme();
     }
 
     private void loadSettings() {
@@ -96,13 +137,94 @@ public class MainActivity extends Activity {
         check(o == Prefs.ORIENT_PORTRAIT ? R.id.rbPort : o == Prefs.ORIENT_LANDSCAPE ? R.id.rbLand : R.id.rbOAuto);
         int p = Prefs.presses(this);
         check(p == 3 ? R.id.rbP3 : p == 2 ? R.id.rbP2 : R.id.rbP1);
+        int t = Prefs.theme(this);
+        check(t == 1 ? R.id.thNeon : t == 2 ? R.id.thAurora : t == 3 ? R.id.thRetro : R.id.thClasico);
         swAudio.setChecked(Prefs.audio(this));
         swVibrate.setChecked(Prefs.vibrate(this));
         swVolume.setChecked(Prefs.volumeStop(this));
+        swScreenOff.setChecked(Prefs.screenOff(this) && adminActive());
+    }
+
+    private boolean adminActive() {
+        DevicePolicyManager dpm = getSystemService(DevicePolicyManager.class);
+        return dpm != null && dpm.isAdminActive(AdminReceiver.component(this));
+    }
+
+    private void requestAdmin() {
+        try {
+            Intent i = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                    .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, AdminReceiver.component(this))
+                    .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.admin_desc));
+            startActivityForResult(i, REQ_ADMIN);
+        } catch (Exception e) {
+            swScreenOff.setChecked(false);
+            Toast.makeText(this, "No se pudo abrir el permiso de administrador", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_ADMIN) {
+            boolean ok = adminActive();
+            Prefs.put(this, "screenOff", ok);
+            swScreenOff.setChecked(ok);
+            if (!ok) Toast.makeText(this, "Sin el permiso, la pantalla no se apaga sola", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void check(int id) {
         ((RadioButton) findViewById(id)).setChecked(true);
+    }
+
+    private void showPage(boolean rec) {
+        pageRec.setVisibility(rec ? View.VISIBLE : View.GONE);
+        pageCfg.setVisibility(rec ? View.GONE : View.VISIBLE);
+        int[] th = THEMES[themeIndex()];
+        tabRec.setTextColor(rec ? th[3] : 0xFF9FA6D9);
+        tabCfg.setTextColor(rec ? 0xFF9FA6D9 : 0xFFFFF8E1);
+    }
+
+    private int themeIndex() {
+        int t = Prefs.theme(this);
+        return t >= 0 && t < THEMES.length ? t : 0;
+    }
+
+    private void applyTheme() {
+        int[] th = THEMES[themeIndex()];
+        int bg = th[0], card = th[1], accent = th[2], text = th[3], muted = th[4];
+
+        recRoot.setBackgroundColor(bg);
+        recTitle.setTextColor(text);
+        timer.setTextColor(text);
+        hint.setTextColor(muted);
+        if (pageRec.getVisibility() == View.VISIBLE) tabRec.setTextColor(text);
+
+        refresh();
+        ((View) recRoot.getParent()).invalidate();
+
+        // Fondo general de la ventana acorde al tema activo en la pestaña grabar
+    }
+
+    private GradientDrawable oval(int fill, int strokeColor, int strokePx) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(fill);
+        if (strokePx > 0) g.setStroke(strokePx, strokeColor);
+        return g;
+    }
+
+    private GradientDrawable pill(int fill, int strokeColor, int strokePx) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.RECTANGLE);
+        g.setColor(fill);
+        g.setCornerRadius(dp(20));
+        if (strokePx > 0) g.setStroke(strokePx, strokeColor);
+        return g;
+    }
+
+    private int dp(float v) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));
     }
 
     @Override
@@ -132,6 +254,7 @@ public class MainActivity extends Activity {
     private void startRec() {
         startForegroundService(new Intent(this, RecorderService.class).setAction(RecorderService.ACTION_START));
         chip.setText("Preparando…");
+        showPage(true);
     }
 
     private boolean ensurePermissions() {
@@ -174,22 +297,37 @@ public class MainActivity extends Activity {
     }
 
     private void refresh() {
+        int[] th = THEMES[themeIndex()];
+        int bg = th[0], accent = th[2], text = th[3], muted = th[4];
+
         boolean busy = RecorderService.busy;
         boolean rec = RecorderService.recording;
+
         if (rec) {
             long s = Math.max(0, (System.currentTimeMillis() - RecorderService.startedAt) / 1000);
             timer.setText(String.format(Locale.US, "%02d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60));
             chip.setText("●  Grabando");
-            chip.setTextColor(0xFFFF6B6B);
-            chip.setBackgroundResource(R.drawable.chip_rec);
+            chip.setTextColor(accent);
+            chip.setBackground(pill(withAlpha(accent, 0x22), accent, dp(1)));
         } else {
             timer.setText("00:00:00");
             chip.setText(busy ? "Preparando…" : "Listo");
-            chip.setTextColor(0xFF9FA6D9);
-            chip.setBackgroundResource(R.drawable.chip_idle);
+            chip.setTextColor(muted);
+            chip.setBackground(pill(withAlpha(muted, 0x1A), 0, 0));
         }
-        btnRec.setBackgroundResource(busy ? R.drawable.rec_active : R.drawable.rec_idle);
-        btnRec.setContentDescription(busy ? "Detener" : "Grabar");
+
+        // Botón: círculo con "HiCa" en reposo; anillo con "Parar" mientras graba
+        if (busy) {
+            btnRec.setBackground(oval(bg, accent, dp(5)));
+            btnRec.setText("Parar");
+            btnRec.setTextColor(accent);
+        } else {
+            btnRec.setBackground(oval(accent, 0, 0));
+            btnRec.setText("HiCa");
+            btnRec.setTextColor(0xFFFFFFFF);
+        }
+
+        timer.setTextColor(text);
 
         if (busy && Prefs.volumeStop(this)) {
             int p = Prefs.presses(this);
@@ -200,20 +338,28 @@ public class MainActivity extends Activity {
         } else {
             hint.setText("Pulsa para grabar y apaga la pantalla");
         }
+        hint.setTextColor(muted);
 
         setEnabled(rgCam, !busy);
         setEnabled(rgQuality, !busy);
         setEnabled(rgOrient, !busy);
+        setEnabled(rgTheme, !busy);
         boolean presses = !busy && swVolume.isChecked();
         setEnabled(rgPresses, presses);
         lblPresses.setAlpha(swVolume.isChecked() ? 1f : 0.4f);
         swAudio.setEnabled(!busy);
         swVolume.setEnabled(!busy);
+        swScreenOff.setEnabled(!busy);
         swAudio.setAlpha(busy ? 0.45f : 1f);
         swVolume.setAlpha(busy ? 0.45f : 1f);
+        swScreenOff.setAlpha(busy ? 0.45f : 1f);
 
         PowerManager pm = getSystemService(PowerManager.class);
         btnBattery.setVisibility(pm.isIgnoringBatteryOptimizations(getPackageName()) ? View.GONE : View.VISIBLE);
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (alpha << 24) | (color & 0x00FFFFFF);
     }
 
     private static void setEnabled(ViewGroup g, boolean on) {

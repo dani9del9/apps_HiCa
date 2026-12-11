@@ -3,6 +3,13 @@
 App Android (clon de "Grabadora de vídeo de fondo" / Quick Video Recorder): graba vídeo con la
 **pantalla apagada** y se **detiene con los botones de volumen**.
 
+## Pantallas
+- Pestaña **Grabar**: botón grande «HiCa» (círculo rojo); al grabar pasa a «Parar» con cronómetro.
+- Pestaña **Ajustes**: cámara, calidad, orientación, control por volumen, sonido, vibración,
+  apagar la pantalla al empezar a grabar, y
+  el **diseño** de la pantalla de grabar (temas Clásico, Neón, Aurora y Retro; solo cambian
+  los colores de HiCa).
+
 ## Cómo se usa
 1. Abre la app, elige cámara, calidad y orientación, y pulsa **GRABAR**.
 2. Apaga la pantalla con el botón de encendido: sigue grabando.
@@ -12,6 +19,12 @@ App Android (clon de "Grabadora de vídeo de fondo" / Quick Video Recorder): gra
 
 También puedes parar desde la notificación («Detener»), desde el acceso directo del icono
 (mantener pulsado → «Grabar / detener») o desde el mosaico **HiCa** de ajustes rápidos.
+
+## Apagar la pantalla automáticamente
+El interruptor «Apagar la pantalla al empezar a grabar» usa el permiso de **administrador de
+dispositivo** (force-lock). Al activarlo, Android pide que concedas ese permiso; HiCa solo lo
+usa para bloquear la pantalla con `lockNow()` justo después de empezar a grabar. Quitando a HiCa
+como administrador en Ajustes de Android se revoca.
 
 ## Cómo funciona
 - `RecorderService`: servicio en primer plano (tipo cámara + micrófono) con Camera2 + MediaRecorder,

@@ -7,6 +7,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.app.admin.DevicePolicyManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -409,6 +410,19 @@ public class RecorderService extends Service {
         vibrate(VIB_START);
         if (Prefs.volumeStop(this)) setupVolumeKeys();
         broadcastState();
+        if (Prefs.screenOff(this)) main.postDelayed(this::lockScreen, 500);
+    }
+
+    /** Apaga/bloquea la pantalla si HiCa es administrador de dispositivo. */
+    private void lockScreen() {
+        if (!recording) return;
+        try {
+            DevicePolicyManager dpm = getSystemService(DevicePolicyManager.class);
+            if (dpm != null && dpm.isAdminActive(AdminReceiver.component(this))) {
+                dpm.lockNow();
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private void setupRecorder(Size size, int hint, int bitrate, int fps) throws IOException {

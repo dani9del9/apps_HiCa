@@ -27,6 +27,10 @@ public final class Prefs {
     public static boolean volumeStop(Context c) { return sp(c).getBoolean("volumeStop", true); }
     /** Pulsaciones de volumen necesarias para detener (1, 2 o 3) */
     public static int presses(Context c) { return sp(c).getInt("presses", 1); }
+    /** Tema visual de la pantalla de grabar: 0 Clásico, 1 Neón, 2 Aurora, 3 Retro */
+    public static int theme(Context c) { return sp(c).getInt("theme", 0); }
+    /** Apagar la pantalla al empezar a grabar (requiere administrador de dispositivo) */
+    public static boolean screenOff(Context c) { return sp(c).getBoolean("screenOff", false); }
 
     public static void put(Context c, String key, boolean v) { sp(c).edit().putBoolean(key, v).apply(); }
     public static void put(Context c, String key, int v) { sp(c).edit().putInt(key, v).apply(); }

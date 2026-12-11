@@ -1,208 +1,278 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
-    android:fillViewport="true">
+    android:orientation="vertical">
 
-    <LinearLayout
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="18dp"
-        android:paddingTop="22dp"
-        android:paddingEnd="18dp"
-        android:paddingBottom="28dp">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-        <!-- Cabecera -->
-        <LinearLayout
+        <!-- ============ PESTAÑA GRABAR ============ -->
+        <ScrollView
+            android:id="@+id/pageRec"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:background="@drawable/logo_bg"
-                android:contentDescription="HiCa"
-                android:scaleType="centerCrop"
-                android:src="@drawable/ic_launcher_foreground" />
+            android:layout_height="match_parent"
+            android:fillViewport="true">
 
             <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:orientation="vertical">
+                android:id="@+id/recRoot"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingStart="18dp"
+                android:paddingTop="26dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="26dp">
 
                 <TextView
+                    android:id="@+id/recTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
                     android:text="HiCa"
                     android:textColor="@color/cream"
-                    android:textSize="26sp" />
+                    android:textSize="24sp" />
+
+                <TextView
+                    android:id="@+id/chip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/chip_idle"
+                    android:fontFamily="sans-serif-medium"
+                    android:paddingStart="16dp"
+                    android:paddingTop="7dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="7dp"
+                    android:text="Listo"
+                    android:textColor="@color/muted"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/timer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:fontFamily="sans-serif-light"
+                    android:fontFeatureSettings="tnum"
+                    android:text="00:00:00"
+                    android:textColor="@color/cream"
+                    android:textSize="52sp" />
+
+                <TextView
+                    android:id="@+id/btnRec"
+                    android:layout_width="172dp"
+                    android:layout_height="172dp"
+                    android:layout_marginTop="26dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:text="HiCa"
+                    android:textColor="@color/cream"
+                    android:textSize="30sp" />
+
+                <TextView
+                    android:id="@+id/hint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:gravity="center"
+                    android:paddingStart="24dp"
+                    android:paddingEnd="24dp"
+                    android:text="Pulsa para grabar y apaga la pantalla"
+                    android:textColor="@color/muted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ============ PESTAÑA AJUSTES ============ -->
+        <ScrollView
+            android:id="@+id/pageCfg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="18dp"
+                android:paddingTop="26dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="28dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Graba con la pantalla apagada"
-                    android:textColor="@color/muted"
-                    android:textSize="13sp" />
+                    android:fontFamily="sans-serif-medium"
+                    android:text="Ajustes"
+                    android:textColor="@color/cream"
+                    android:textSize="24sp" />
+
+                <!-- Apariencia -->
+                <TextView style="@style/SectionTitle" android:text="Diseño de la pantalla de grabar" />
+
+                <LinearLayout style="@style/Card">
+                    <RadioGroup android:id="@+id/rgTheme" style="@style/Seg">
+                        <RadioButton android:id="@+id/thClasico" style="@style/SegItem" android:text="Clásico" />
+                        <RadioButton android:id="@+id/thNeon" style="@style/SegItem" android:text="Neón" />
+                        <RadioButton android:id="@+id/thAurora" style="@style/SegItem" android:text="Aurora" />
+                        <RadioButton android:id="@+id/thRetro" style="@style/SegItem" android:text="Retro" />
+                    </RadioGroup>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Cambia los colores de la pantalla de grabar. Ábrela en la pestaña «Grabar» para verla."
+                        android:textColor="@color/muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- Vídeo -->
+                <TextView style="@style/SectionTitle" android:text="Vídeo" />
+
+                <LinearLayout style="@style/Card">
+
+                    <TextView style="@style/RowLabel" android:text="Cámara" />
+                    <RadioGroup android:id="@+id/rgCam" style="@style/Seg">
+                        <RadioButton android:id="@+id/rbBack" style="@style/SegItem" android:text="Trasera" />
+                        <RadioButton android:id="@+id/rbFront" style="@style/SegItem" android:text="Delantera" />
+                    </RadioGroup>
+
+                    <TextView style="@style/RowLabel" android:text="Calidad" />
+                    <RadioGroup android:id="@+id/rgQuality" style="@style/Seg">
+                        <RadioButton android:id="@+id/rbQAuto" style="@style/SegItem" android:text="Auto" />
+                        <RadioButton android:id="@+id/rb2160" style="@style/SegItem" android:text="4K" />
+                        <RadioButton android:id="@+id/rb1080" style="@style/SegItem" android:text="1080p" />
+                        <RadioButton android:id="@+id/rb720" style="@style/SegItem" android:text="720p" />
+                        <RadioButton android:id="@+id/rb480" style="@style/SegItem" android:text="480p" />
+                    </RadioGroup>
+
+                    <TextView style="@style/RowLabel" android:text="Orientación" />
+                    <RadioGroup android:id="@+id/rgOrient" style="@style/Seg">
+                        <RadioButton android:id="@+id/rbOAuto" style="@style/SegItem" android:text="Auto" />
+                        <RadioButton android:id="@+id/rbPort" style="@style/SegItem" android:text="Vertical" />
+                        <RadioButton android:id="@+id/rbLand" style="@style/SegItem" android:text="Horizontal" />
+                    </RadioGroup>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Auto: calidad recomendada por el fabricante (hasta 1080p) y orientación según cómo esté el móvil al empezar."
+                        android:textColor="@color/muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- Control -->
+                <TextView style="@style/SectionTitle" android:text="Control" />
+
+                <LinearLayout style="@style/Card">
+
+                    <Switch
+                        android:id="@+id/swVolume"
+                        style="@style/Toggle"
+                        android:text="Parar con los botones de volumen" />
+
+                    <TextView
+                        android:id="@+id/lblPresses"
+                        style="@style/RowLabel"
+                        android:text="Pulsaciones para parar" />
+                    <RadioGroup android:id="@+id/rgPresses" style="@style/Seg">
+                        <RadioButton android:id="@+id/rbP1" style="@style/SegItem" android:text="1" />
+                        <RadioButton android:id="@+id/rbP2" style="@style/SegItem" android:text="2" />
+                        <RadioButton android:id="@+id/rbP3" style="@style/SegItem" android:text="3" />
+                    </RadioGroup>
+
+                    <View style="@style/Divider" />
+
+                    <Switch
+                        android:id="@+id/swAudio"
+                        style="@style/Toggle"
+                        android:text="Grabar sonido" />
+
+                    <Switch
+                        android:id="@+id/swVibrate"
+                        style="@style/Toggle"
+                        android:text="Vibrar al empezar y al terminar" />
+
+                    <Switch
+                        android:id="@+id/swScreenOff"
+                        style="@style/Toggle"
+                        android:text="Apagar la pantalla al empezar a grabar" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnBattery"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/btn_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:padding="16dp"
+                    android:text="Quitar optimización de batería (recomendado)"
+                    android:textColor="@color/cream"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="3dp"
+                    android:text="Los vídeos se guardan en Movies/HiCa.\nAtajos: mantén pulsado el icono → «Grabar / detener», o añade el botón «HiCa» a los ajustes rápidos."
+                    android:textColor="#6B73B0"
+                    android:textSize="12sp" />
             </LinearLayout>
-        </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
 
-        <!-- Grabación -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:background="@drawable/card"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:paddingTop="26dp"
-            android:paddingBottom="24dp">
-
-            <TextView
-                android:id="@+id/chip"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/chip_idle"
-                android:fontFamily="sans-serif-medium"
-                android:paddingStart="14dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="14dp"
-                android:paddingBottom="6dp"
-                android:text="Listo"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/timer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:fontFamily="sans-serif-light"
-                android:fontFeatureSettings="tnum"
-                android:text="00:00:00"
-                android:textColor="@color/cream"
-                android:textSize="48sp" />
-
-            <View
-                android:id="@+id/btnRec"
-                android:layout_width="156dp"
-                android:layout_height="156dp"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/rec_idle"
-                android:clickable="true"
-                android:contentDescription="Grabar"
-                android:focusable="true" />
-
-            <TextView
-                android:id="@+id/hint"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
-                android:text="Pulsa para grabar y apaga la pantalla"
-                android:textColor="@color/muted"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <!-- Vídeo -->
-        <TextView style="@style/SectionTitle" android:text="Vídeo" />
-
-        <LinearLayout style="@style/Card">
-
-            <TextView style="@style/RowLabel" android:text="Cámara" />
-            <RadioGroup android:id="@+id/rgCam" style="@style/Seg">
-                <RadioButton android:id="@+id/rbBack" style="@style/SegItem" android:text="Trasera" />
-                <RadioButton android:id="@+id/rbFront" style="@style/SegItem" android:text="Delantera" />
-            </RadioGroup>
-
-            <TextView style="@style/RowLabel" android:text="Calidad" />
-            <RadioGroup android:id="@+id/rgQuality" style="@style/Seg">
-                <RadioButton android:id="@+id/rbQAuto" style="@style/SegItem" android:text="Auto" />
-                <RadioButton android:id="@+id/rb2160" style="@style/SegItem" android:text="4K" />
-                <RadioButton android:id="@+id/rb1080" style="@style/SegItem" android:text="1080p" />
-                <RadioButton android:id="@+id/rb720" style="@style/SegItem" android:text="720p" />
-                <RadioButton android:id="@+id/rb480" style="@style/SegItem" android:text="480p" />
-            </RadioGroup>
-
-            <TextView style="@style/RowLabel" android:text="Orientación" />
-            <RadioGroup android:id="@+id/rgOrient" style="@style/Seg">
-                <RadioButton android:id="@+id/rbOAuto" style="@style/SegItem" android:text="Auto" />
-                <RadioButton android:id="@+id/rbPort" style="@style/SegItem" android:text="Vertical" />
-                <RadioButton android:id="@+id/rbLand" style="@style/SegItem" android:text="Horizontal" />
-            </RadioGroup>
-
-            <TextView
-                android:id="@+id/autoInfo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="Auto: calidad recomendada por el fabricante (hasta 1080p) y orientación según cómo esté el móvil al empezar."
-                android:textColor="@color/muted"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Control -->
-        <TextView style="@style/SectionTitle" android:text="Control" />
-
-        <LinearLayout style="@style/Card">
-
-            <Switch
-                android:id="@+id/swVolume"
-                style="@style/Toggle"
-                android:text="Parar con los botones de volumen" />
-
-            <TextView
-                android:id="@+id/lblPresses"
-                style="@style/RowLabel"
-                android:text="Pulsaciones para parar" />
-            <RadioGroup android:id="@+id/rgPresses" style="@style/Seg">
-                <RadioButton android:id="@+id/rbP1" style="@style/SegItem" android:text="1" />
-                <RadioButton android:id="@+id/rbP2" style="@style/SegItem" android:text="2" />
-                <RadioButton android:id="@+id/rbP3" style="@style/SegItem" android:text="3" />
-            </RadioGroup>
-
-            <View style="@style/Divider" />
-
-            <Switch
-                android:id="@+id/swAudio"
-                style="@style/Toggle"
-                android:text="Grabar sonido" />
-
-            <Switch
-                android:id="@+id/swVibrate"
-                style="@style/Toggle"
-                android:text="Vibrar al empezar y al terminar" />
-        </LinearLayout>
+    <!-- ============ BARRA DE PESTAÑAS ============ -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface2"
+        android:orientation="horizontal"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
 
         <TextView
-            android:id="@+id/btnBattery"
-            android:layout_width="match_parent"
+            android:id="@+id/tabRec"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/btn_outline"
+            android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
+            android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:padding="16dp"
-            android:text="Quitar optimización de batería (recomendado)"
+            android:paddingTop="14dp"
+            android:paddingBottom="14dp"
+            android:text="Grabar"
             android:textColor="@color/cream"
             android:textSize="14sp" />
 
         <TextView
-            android:layout_width="match_parent"
+            android:id="@+id/tabCfg"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:lineSpacingExtra="3dp"
-            android:text="Los vídeos se guardan en Movies/HiCa.\nAtajos: mantén pulsado el icono → «Grabar / detener», o añade el botón «HiCa» a los ajustes rápidos."
-            android:textColor="#6B73B0"
-            android:textSize="12sp" />
+            android:paddingTop="14dp"
+            android:paddingBottom="14dp"
+            android:text="Ajustes"
+            android:textColor="@color/muted"
+            android:textSize="14sp" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>
