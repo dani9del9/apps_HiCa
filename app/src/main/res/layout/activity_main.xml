@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#121212"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="HiCa"
+            android:textColor="#FFFFFF"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="20dp"
+            android:text="Graba vídeo con la pantalla apagada"
+            android:textColor="#9E9E9E"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:gravity="center"
+            android:text="Listo para grabar"
+            android:textColor="#B0B0B0"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnRec"
+            android:layout_width="match_parent"
+            android:layout_height="76dp"
+            android:background="@drawable/btn_rec"
+            android:text="GRABAR"
+            android:textColor="#FFFFFF"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:text="Pulsa GRABAR y apaga la pantalla con el botón de encendido."
+            android:textColor="#9E9E9E"
+            android:textSize="13sp" />
+
+        <!-- Cámara -->
+        <TextView style="@style/Section" android:text="Cámara" />
+        <RadioGroup
+            android:id="@+id/rgCam"
+            style="@style/Card"
+            android:orientation="horizontal">
+            <RadioButton android:id="@+id/rbBack" style="@style/Option" android:text="Trasera" />
+            <RadioButton android:id="@+id/rbFront" style="@style/Option" android:text="Delantera" />
+        </RadioGroup>
+
+        <!-- Calidad -->
+        <TextView style="@style/Section" android:text="Calidad" />
+        <RadioGroup
+            android:id="@+id/rgQuality"
+            style="@style/Card"
+            android:orientation="horizontal">
+            <RadioButton android:id="@+id/rb2160" style="@style/Option" android:text="4K" />
+            <RadioButton android:id="@+id/rb1080" style="@style/Option" android:text="1080p" />
+            <RadioButton android:id="@+id/rb720" style="@style/Option" android:text="720p" />
+            <RadioButton android:id="@+id/rb480" style="@style/Option" android:text="480p" />
+        </RadioGroup>
+
+        <!-- Orientación -->
+        <TextView style="@style/Section" android:text="Orientación del vídeo" />
+        <RadioGroup
+            android:id="@+id/rgOrient"
+            style="@style/Card"
+            android:orientation="horizontal">
+            <RadioButton android:id="@+id/rbPort" style="@style/Option" android:text="Vertical" />
+            <RadioButton android:id="@+id/rbLand" style="@style/Option" android:text="Horizontal" />
+        </RadioGroup>
+
+        <!-- Volumen -->
+        <TextView style="@style/Section" android:text="Botones de volumen" />
+        <LinearLayout
+            style="@style/Card"
+            android:orientation="vertical">
+            <CheckBox
+                android:id="@+id/cbVolume"
+                style="@style/Check"
+                android:text="Detener la grabación con los botones de volumen" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Pulsaciones necesarias (subir o bajar):"
+                android:textColor="#B0B0B0"
+                android:textSize="13sp" />
+            <RadioGroup
+                android:id="@+id/rgPresses"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <RadioButton android:id="@+id/rbP1" style="@style/Option" android:text="1" />
+                <RadioButton android:id="@+id/rbP2" style="@style/Option" android:text="2" />
+                <RadioButton android:id="@+id/rbP3" style="@style/Option" android:text="3" />
+            </RadioGroup>
+        </LinearLayout>
+
+        <!-- Otros -->
+        <TextView style="@style/Section" android:text="Otros" />
+        <LinearLayout
+            style="@style/Card"
+            android:orientation="vertical">
+            <CheckBox android:id="@+id/cbAudio" style="@style/Check" android:text="Grabar sonido" />
+            <CheckBox android:id="@+id/cbVibrate" style="@style/Check" android:text="Vibrar al empezar y al terminar" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnBattery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/btn_secondary"
+            android:padding="12dp"
+            android:text="Quitar optimización de batería (recomendado)"
+            android:textColor="#FFFFFF" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Los vídeos se guardan en Movies/HiCa (aparecen en la galería).\n\nAtajos: mantén pulsado el icono de la app → «Grabar / detener», o añade el mosaico «HiCa» a los ajustes rápidos."
+            android:textColor="#808080"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>
