@@ -30,6 +30,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -43,8 +44,10 @@ import android.widget.Toast;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -70,6 +73,9 @@ public class MainActivity extends Activity {
     private View callAnswer, callDecline, callRing;
     private ImageView musicIcon;
     private LinearLayout vidList;
+    private View tabBar;
+    private TextView btnDeleteSel;
+    private final Set<VideoStore.Item> selected = new HashSet<>();
     private RadioGroup rgCam, rgQuality, rgOrient;
     private Spinner spSkin;
     private Switch swAudio, swVibrate, swVolume, swScreenOff;
@@ -111,6 +117,8 @@ public class MainActivity extends Activity {
         vidList = findViewById(R.id.vidList);
         vidEmpty = findViewById(R.id.vidEmpty);
         btnRefresh = findViewById(R.id.btnRefresh);
+        tabBar = findViewById(R.id.tabBar);
+        btnDeleteSel = findViewById(R.id.btnDeleteSel);
         btnRec = findViewById(R.id.btnRec);
         btnBattery = findViewById(R.id.btnBattery);
         rgCam = findViewById(R.id.rgCam);
@@ -146,6 +154,7 @@ public class MainActivity extends Activity {
         tabVid.setOnClickListener(v -> goToPage(1));
         tabCfg.setOnClickListener(v -> goToPage(2));
         btnRefresh.setOnClickListener(v -> loadVideos());
+        btnDeleteSel.setOnClickListener(v -> confirmDeleteSelected());
 
         rgCam.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "front", id == R.id.rbFront));
         rgQuality.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "quality",
@@ -222,6 +231,7 @@ public class MainActivity extends Activity {
 
         pager.setOnScrollChangeListener((v, x, y, ox, oy) -> {
             if (pageW > 0) updateTabs(Math.round((float) x / pageW));
+            updateTabBar();
         });
 
         pager.setOnTouchListener((v, e) -> {
@@ -272,7 +282,18 @@ public class MainActivity extends Activity {
         currentPage = page;
         if (pageW > 0) pager.smoothScrollTo(page * pageW, 0);
         updateTabs(page);
+        updateTabBar();
         if (page == 1) loadVideos();
+    }
+
+    /**
+     * Con un camuflaje activo, la barra de pestañas se oculta mientras estás en la pantalla
+     * HiCa (para que parezca otra app) y reaparece al arrastrar hacia otra pestaña.
+     */
+    private void updateTabBar() {
+        boolean onHica = pageW <= 0 || pager.getScrollX() < pageW * 0.12f;
+        boolean hide = Prefs.skin(this) != 0 && onHica;
+        tabBar.setVisibility(hide ? View.GONE : View.VISIBLE);
     }
 
     private void updateTabs(int page) {
@@ -316,6 +337,8 @@ public class MainActivity extends Activity {
 
     private void loadVideos() {
         List<VideoStore.Item> items = VideoStore.list(this);
+        selected.clear();
+        updateDeleteBar();
         vidList.removeAllViews();
         vidEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
         LayoutInflater inf = LayoutInflater.from(this);
@@ -330,8 +353,37 @@ public class MainActivity extends Activity {
             row.findViewById(R.id.vPlay).setOnClickListener(v -> playVideo(it));
             row.setOnClickListener(v -> playVideo(it));
             row.findViewById(R.id.vDelete).setOnClickListener(v -> confirmDelete(it));
+            CheckBox cb = row.findViewById(R.id.vCheck);
+            cb.setOnCheckedChangeListener((v, on) -> {
+                if (on) selected.add(it); else selected.remove(it);
+                updateDeleteBar();
+            });
             vidList.addView(row);
         }
+    }
+
+    private void updateDeleteBar() {
+        int n = selected.size();
+        btnDeleteSel.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
+        btnDeleteSel.setText(n == 1 ? "Borrar 1 vídeo seleccionado" : "Borrar " + n + " vídeos seleccionados");
+    }
+
+    private void confirmDeleteSelected() {
+        int n = selected.size();
+        if (n == 0) return;
+        new AlertDialog.Builder(this)
+                .setTitle("Borrar vídeos")
+                .setMessage("¿Borrar " + n + (n == 1 ? " vídeo" : " vídeos") + "? No se puede deshacer.")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Borrar", (d, w) -> {
+                    int ok = 0;
+                    for (VideoStore.Item it : new ArrayList<>(selected)) {
+                        if (VideoStore.delete(this, it)) ok++;
+                    }
+                    Toast.makeText(this, "Borrados " + ok + " de " + n, Toast.LENGTH_SHORT).show();
+                    loadVideos();
+                })
+                .show();
     }
 
     private static String fmtDuration(long ms) {
@@ -406,6 +458,7 @@ public class MainActivity extends Activity {
         if (s == 5) startRingAnim(); else stopRingAnim();
         refresh();
         goToPage(0); // al cambiar de camuflaje, mostrar la pantalla HiCa
+        updateTabBar();
     }
 
     /** Anillo que late alrededor del avatar (la «L»), como una llamada entrante. */

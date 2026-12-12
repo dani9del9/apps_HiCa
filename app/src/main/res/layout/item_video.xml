@@ -8,6 +8,14 @@
     android:orientation="horizontal"
     android:padding="10dp">
 
+    <CheckBox
+        android:id="@+id/vCheck"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="6dp"
+        android:buttonTint="@color/cream"
+        android:contentDescription="Seleccionar" />
+
     <FrameLayout
         android:layout_width="84dp"
         android:layout_height="60dp"

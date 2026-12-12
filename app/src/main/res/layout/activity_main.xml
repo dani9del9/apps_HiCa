@@ -103,6 +103,22 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/btnDeleteSel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/btn_danger"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:padding="14dp"
+                    android:text="Borrar seleccionados"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:visibility="gone" />
+
+                <TextView
                     android:id="@+id/vidEmpty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -271,6 +287,7 @@
 
     <!-- ============ BARRA DE PESTAÑAS ============ -->
     <LinearLayout
+        android:id="@+id/tabBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/surface2"
