@@ -25,6 +25,10 @@ import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.AlphaAnimation;
+import android.view.animation.Animation;
+import android.view.animation.AnimationSet;
+import android.view.animation.ScaleAnimation;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.HorizontalScrollView;
@@ -62,8 +66,9 @@ public class MainActivity extends Activity {
     private HorizontalScrollView pager;
     private View pageRec, pageVid, pageCfg, recRoot;
     private TextView tabRec, tabVid, tabCfg, btnBattery, btnRefresh, btnRec, vidEmpty;
-    private TextView clockTime, clockDate, clockBtnLabel;
-    private View skinMaps, skinChat, skinMusic, skinClock, mapFab, chatRow0, musicPlay, clockBtn;
+    private TextView clockTime, clockDate, clockBtnLabel, callTop, callAnswerLabel;
+    private View skinMaps, skinChat, skinMusic, skinClock, skinCall, mapFab, chatRow0, musicPlay, clockBtn;
+    private View callAnswer, callDecline, callRing;
     private ImageView musicIcon;
     private LinearLayout vidList;
     private RadioGroup rgCam, rgQuality, rgOrient;
@@ -124,6 +129,12 @@ public class MainActivity extends Activity {
         clockTime = findViewById(R.id.clockTime);
         clockDate = findViewById(R.id.clockDate);
         clockBtnLabel = findViewById(R.id.clockBtnLabel);
+        skinCall = findViewById(R.id.skinCall);
+        callAnswer = findViewById(R.id.callAnswer);
+        callDecline = findViewById(R.id.callDecline);
+        callRing = findViewById(R.id.callRing);
+        callTop = findViewById(R.id.callTop);
+        callAnswerLabel = findViewById(R.id.callAnswerLabel);
         swAudio = findViewById(R.id.swAudio);
         swVibrate = findViewById(R.id.swVibrate);
         swVolume = findViewById(R.id.swVolume);
@@ -143,7 +154,7 @@ public class MainActivity extends Activity {
         rgOrient.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "orient",
                 id == R.id.rbPort ? Prefs.ORIENT_PORTRAIT : id == R.id.rbLand ? Prefs.ORIENT_LANDSCAPE : Prefs.AUTO));
         ArrayAdapter<String> skinAdapter = new ArrayAdapter<>(this, R.layout.spinner_item,
-                new String[]{"Ninguno", "Mapas", "Chat", "Música", "Reloj"});
+                new String[]{"Ninguno", "Mapas", "Chat", "Música", "Reloj", "Llamada"});
         skinAdapter.setDropDownViewResource(R.layout.spinner_dropdown);
         spSkin.setAdapter(skinAdapter);
         spSkin.setSelection(Prefs.skin(this), false);
@@ -172,6 +183,8 @@ public class MainActivity extends Activity {
         chatRow0.setOnClickListener(trig);
         musicPlay.setOnClickListener(trig);
         clockBtn.setOnClickListener(trig);
+        callAnswer.setOnClickListener(trig);
+        callDecline.setOnClickListener(trig);
 
         setupPager();
         applySkin();
@@ -389,7 +402,22 @@ public class MainActivity extends Activity {
         skinChat.setVisibility(s == 2 ? View.VISIBLE : View.GONE);
         skinMusic.setVisibility(s == 3 ? View.VISIBLE : View.GONE);
         skinClock.setVisibility(s == 4 ? View.VISIBLE : View.GONE);
+        skinCall.setVisibility(s == 5 ? View.VISIBLE : View.GONE);
+        if (s == 5) startRingAnim(); else callRing.clearAnimation();
         refresh();
+    }
+
+    /** Anillo que late alrededor del avatar, como una llamada entrante. */
+    private void startRingAnim() {
+        ScaleAnimation sc = new ScaleAnimation(1f, 1.5f, 1f, 1.5f,
+                Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f);
+        AlphaAnimation al = new AlphaAnimation(0.9f, 0f);
+        AnimationSet set = new AnimationSet(true);
+        set.addAnimation(sc);
+        set.addAnimation(al);
+        set.setDuration(1300);
+        set.setRepeatCount(Animation.INFINITE);
+        callRing.startAnimation(set);
     }
 
     private GradientDrawable roundRect(int fill, int strokeColor, int strokePx, float radiusPx) {
@@ -521,6 +549,9 @@ public class MainActivity extends Activity {
             clockTime.setText(new SimpleDateFormat("H:mm", new Locale("es", "ES")).format(new Date()));
             clockDate.setText(new SimpleDateFormat("EEEE, d 'de' MMMM", new Locale("es", "ES")).format(new Date()));
             clockBtnLabel.setText(busy ? "Detener" : "Iniciar");
+        } else if (s == 5) {
+            callTop.setText(busy ? "En llamada" : "Llamada entrante");
+            callAnswerLabel.setText(busy ? "Colgar" : "Responder");
         }
     }
 
