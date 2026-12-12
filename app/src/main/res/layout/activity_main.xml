@@ -53,6 +53,7 @@
             <include layout="@layout/skin_music" />
             <include layout="@layout/skin_clock" />
             <include layout="@layout/skin_call" />
+            <include layout="@layout/skin_home" />
         </FrameLayout>
 
         <!-- ============ PESTAÑA RESOURCES ============ -->

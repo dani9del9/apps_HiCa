@@ -68,9 +68,9 @@ public class MainActivity extends Activity {
     private HorizontalScrollView pager;
     private View pageRec, pageVid, pageCfg, recRoot;
     private TextView tabRec, tabVid, tabCfg, btnBattery, btnRefresh, btnRec, vidEmpty;
-    private TextView clockTime, clockDate, clockBtnLabel, callTop, callAnswerLabel;
-    private View skinMaps, skinChat, skinMusic, skinClock, skinCall, mapFab, chatRow0, musicPlay, clockBtn;
-    private View callAnswer, callDecline, callRing;
+    private TextView clockTime, clockDate, clockBtnLabel, callTop, callAnswerLabel, homeTime, homeDate;
+    private View skinMaps, skinChat, skinMusic, skinClock, skinCall, skinHome, mapFab, chatRow0, musicPlay, clockBtn;
+    private View callAnswer, callDecline, callRing, homeCall, homeCam, homeMsg, homeChat;
     private ImageView musicIcon;
     private LinearLayout vidList;
     private View tabBar;
@@ -143,6 +143,13 @@ public class MainActivity extends Activity {
         callRing = findViewById(R.id.callRing);
         callTop = findViewById(R.id.callTop);
         callAnswerLabel = findViewById(R.id.callAnswerLabel);
+        skinHome = findViewById(R.id.skinHome);
+        homeTime = findViewById(R.id.homeTime);
+        homeDate = findViewById(R.id.homeDate);
+        homeCall = findViewById(R.id.homeCall);
+        homeCam = findViewById(R.id.homeCam);
+        homeMsg = findViewById(R.id.homeMsg);
+        homeChat = findViewById(R.id.homeChat);
         swAudio = findViewById(R.id.swAudio);
         swVibrate = findViewById(R.id.swVibrate);
         swVolume = findViewById(R.id.swVolume);
@@ -163,7 +170,7 @@ public class MainActivity extends Activity {
         rgOrient.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "orient",
                 id == R.id.rbPort ? Prefs.ORIENT_PORTRAIT : id == R.id.rbLand ? Prefs.ORIENT_LANDSCAPE : Prefs.AUTO));
         ArrayAdapter<String> skinAdapter = new ArrayAdapter<>(this, R.layout.spinner_item,
-                new String[]{"Ninguno", "Mapas", "Chat", "Música", "Reloj", "Llamada"});
+                new String[]{"Ninguno", "Mapas", "Chat", "Música", "Reloj", "Llamada", "Escritorio"});
         skinAdapter.setDropDownViewResource(R.layout.spinner_dropdown);
         spSkin.setAdapter(skinAdapter);
         spSkin.setSelection(Prefs.skin(this), false);
@@ -194,6 +201,10 @@ public class MainActivity extends Activity {
         clockBtn.setOnClickListener(trig);
         callAnswer.setOnClickListener(trig);
         callDecline.setOnClickListener(trig);
+        homeCall.setOnClickListener(trig);
+        homeCam.setOnClickListener(trig);
+        homeMsg.setOnClickListener(trig);
+        homeChat.setOnClickListener(trig);
 
         setupPager();
         applySkin();
@@ -455,6 +466,7 @@ public class MainActivity extends Activity {
         skinMusic.setVisibility(s == 3 ? View.VISIBLE : View.GONE);
         skinClock.setVisibility(s == 4 ? View.VISIBLE : View.GONE);
         skinCall.setVisibility(s == 5 ? View.VISIBLE : View.GONE);
+        skinHome.setVisibility(s == 6 ? View.VISIBLE : View.GONE);
         if (s == 5) startRingAnim(); else stopRingAnim();
         refresh();
         goToPage(0); // al cambiar de camuflaje, mostrar la pantalla HiCa
@@ -619,6 +631,9 @@ public class MainActivity extends Activity {
         } else if (s == 5) {
             callTop.setText(busy ? "En llamada" : "Llamada entrante");
             callAnswerLabel.setText(busy ? "Colgar" : "Responder");
+        } else if (s == 6) {
+            homeTime.setText(new SimpleDateFormat("H:mm", new Locale("es", "ES")).format(new Date()));
+            homeDate.setText(new SimpleDateFormat("EEEE, d 'de' MMMM", new Locale("es", "ES")).format(new Date()));
         }
     }
 

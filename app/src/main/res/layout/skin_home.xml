@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/skinHome"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/home_bg"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/homeDate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="70dp"
+        android:letterSpacing="0.04"
+        android:text="hoy"
+        android:textColor="#D6DBF5"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/homeTime"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-thin"
+        android:fontFeatureSettings="tnum"
+        android:text="9:41"
+        android:textColor="#FFFFFF"
+        android:textSize="88sp" />
+
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Dock inferior -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="18dp"
+        android:layout_marginEnd="18dp"
+        android:layout_marginBottom="34dp"
+        android:background="@drawable/card"
+        android:orientation="horizontal"
+        android:paddingTop="16dp"
+        android:paddingBottom="16dp">
+
+        <LinearLayout android:id="@+id/homeCall" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:clickable="true" android:focusable="true"
+            android:gravity="center" android:orientation="vertical">
+            <FrameLayout android:layout_width="54dp" android:layout_height="54dp"
+                android:background="@drawable/home_tile" android:backgroundTint="#34C759">
+                <ImageView android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center"
+                    android:contentDescription="Teléfono" android:src="@drawable/ic_phone" />
+            </FrameLayout>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="7dp" android:text="Teléfono" android:textColor="#FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/homeCam" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:clickable="true" android:focusable="true"
+            android:gravity="center" android:orientation="vertical">
+            <FrameLayout android:layout_width="54dp" android:layout_height="54dp"
+                android:background="@drawable/home_tile" android:backgroundTint="#44454A">
+                <ImageView android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center"
+                    android:contentDescription="Cámara" android:src="@drawable/ic_cam" />
+            </FrameLayout>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="7dp" android:text="Cámara" android:textColor="#FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/homeMsg" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:clickable="true" android:focusable="true"
+            android:gravity="center" android:orientation="vertical">
+            <FrameLayout android:layout_width="54dp" android:layout_height="54dp"
+                android:background="@drawable/home_tile" android:backgroundTint="#1E88E5">
+                <ImageView android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center"
+                    android:contentDescription="Mensajes" android:src="@drawable/ic_msg" />
+            </FrameLayout>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="7dp" android:text="Mensajes" android:textColor="#FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/homeChat" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:clickable="true" android:focusable="true"
+            android:gravity="center" android:orientation="vertical">
+            <FrameLayout android:layout_width="54dp" android:layout_height="54dp"
+                android:background="@drawable/home_tile" android:backgroundTint="#25D366">
+                <ImageView android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center"
+                    android:contentDescription="Chat" android:src="@drawable/ic_chat" />
+            </FrameLayout>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="7dp" android:text="Chat" android:textColor="#FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
