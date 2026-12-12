@@ -1,6 +1,9 @@
 package com.dani9del9.hica;
 
 import android.Manifest;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.admin.DevicePolicyManager;
@@ -25,10 +28,6 @@ import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.AlphaAnimation;
-import android.view.animation.Animation;
-import android.view.animation.AnimationSet;
-import android.view.animation.ScaleAnimation;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.HorizontalScrollView;
@@ -78,6 +77,7 @@ public class MainActivity extends Activity {
     private int currentPage = 0;
     private int pageW = 0;
     private VelocityTracker vt;
+    private AnimatorSet ringAnim;
     private static final int REQ_ADMIN = 9;
     private final ExecutorService io = Executors.newFixedThreadPool(2);
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -403,21 +403,35 @@ public class MainActivity extends Activity {
         skinMusic.setVisibility(s == 3 ? View.VISIBLE : View.GONE);
         skinClock.setVisibility(s == 4 ? View.VISIBLE : View.GONE);
         skinCall.setVisibility(s == 5 ? View.VISIBLE : View.GONE);
-        if (s == 5) startRingAnim(); else callRing.clearAnimation();
+        if (s == 5) startRingAnim(); else stopRingAnim();
         refresh();
+        goToPage(0); // al cambiar de camuflaje, mostrar la pantalla HiCa
     }
 
-    /** Anillo que late alrededor del avatar, como una llamada entrante. */
+    /** Anillo que late alrededor del avatar (la «L»), como una llamada entrante. */
     private void startRingAnim() {
-        ScaleAnimation sc = new ScaleAnimation(1f, 1.5f, 1f, 1.5f,
-                Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f);
-        AlphaAnimation al = new AlphaAnimation(0.9f, 0f);
-        AnimationSet set = new AnimationSet(true);
-        set.addAnimation(sc);
-        set.addAnimation(al);
-        set.setDuration(1300);
-        set.setRepeatCount(Animation.INFINITE);
-        callRing.startAnimation(set);
+        stopRingAnim();
+        ObjectAnimator sx = ObjectAnimator.ofFloat(callRing, "scaleX", 1f, 1.7f);
+        ObjectAnimator sy = ObjectAnimator.ofFloat(callRing, "scaleY", 1f, 1.7f);
+        ObjectAnimator al = ObjectAnimator.ofFloat(callRing, "alpha", 0.9f, 0f);
+        for (ObjectAnimator a : new ObjectAnimator[]{sx, sy, al}) {
+            a.setRepeatCount(ValueAnimator.INFINITE);
+            a.setRepeatMode(ValueAnimator.RESTART);
+        }
+        ringAnim = new AnimatorSet();
+        ringAnim.playTogether(sx, sy, al);
+        ringAnim.setDuration(1300);
+        ringAnim.start();
+    }
+
+    private void stopRingAnim() {
+        if (ringAnim != null) {
+            ringAnim.cancel();
+            ringAnim = null;
+        }
+        callRing.setScaleX(1f);
+        callRing.setScaleY(1f);
+        callRing.setAlpha(0.9f);
     }
 
     private GradientDrawable roundRect(int fill, int strokeColor, int strokePx, float radiusPx) {

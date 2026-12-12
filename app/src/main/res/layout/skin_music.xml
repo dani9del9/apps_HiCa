@@ -16,17 +16,19 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <View
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="260dp"
-        android:background="@drawable/sk_art" />
+        android:contentDescription="Portada"
+        android:scaleType="centerCrop"
+        android:src="@drawable/album_cover" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="26dp"
         android:fontFamily="sans-serif-medium"
-        android:text="Luces de ciudad"
+        android:text="Amanecer"
         android:textColor="#FFFFFF"
         android:textSize="22sp" />
 
@@ -34,7 +36,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Marea Nocturna"
+        android:text="Cloo"
         android:textColor="#B3B3B3"
         android:textSize="15sp" />
 
@@ -56,24 +58,49 @@
             android:text="3:52" android:textColor="#B3B3B3" android:textSize="12sp" />
     </LinearLayout>
 
-    <FrameLayout
-        android:id="@+id/musicPlay"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_marginTop="26dp"
-        android:background="@drawable/sk_circle"
-        android:clickable="true"
-        android:focusable="true">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
         <ImageView
-            android:id="@+id/musicIcon"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_gravity="center"
-            android:contentDescription="Reproducir"
-            android:src="@drawable/ic_play"
-            android:tint="#121212" />
-    </FrameLayout>
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:alpha="0.3"
+            android:contentDescription="Anterior"
+            android:enabled="false"
+            android:src="@drawable/ic_prev" />
+
+        <FrameLayout
+            android:id="@+id/musicPlay"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_marginStart="36dp"
+            android:layout_marginEnd="36dp"
+            android:background="@drawable/sk_circle"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/musicIcon"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:contentDescription="Reproducir"
+                android:src="@drawable/ic_play"
+                android:tint="#121212" />
+        </FrameLayout>
+
+        <ImageView
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:alpha="0.3"
+            android:contentDescription="Siguiente"
+            android:enabled="false"
+            android:src="@drawable/ic_next" />
+    </LinearLayout>
 
     <View
         android:layout_width="match_parent"

@@ -27,8 +27,8 @@
 
         <View
             android:id="@+id/callRing"
-            android:layout_width="180dp"
-            android:layout_height="180dp"
+            android:layout_width="128dp"
+            android:layout_height="128dp"
             android:layout_gravity="center"
             android:background="@drawable/call_ring" />
 
