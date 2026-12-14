@@ -87,6 +87,7 @@ public class MainActivity extends Activity {
     private VelocityTracker vt;
     private AnimatorSet ringAnim;
     private Vibrator vib;
+    private boolean wasBusy = false;
     private final Runnable comboToCall = this::comboShowCall;
     private static final int REQ_ADMIN = 9;
     private final ExecutorService io = Executors.newFixedThreadPool(2);
@@ -488,11 +489,10 @@ public class MainActivity extends Activity {
         updateTabBar();
     }
 
-    /** Escritorio + llamada: timbra 2 s y luego muestra la pantalla de llamada. */
+    /** Escritorio + llamada: espera 2 s (en silencio) y luego muestra la pantalla de llamada. */
     private void startComboCall() {
         if (RecorderService.busy) { toggle(); return; }
         ui.removeCallbacks(comboToCall);
-        startComboRing();
         ui.postDelayed(comboToCall, 2000);
     }
 
@@ -500,7 +500,17 @@ public class MainActivity extends Activity {
         skinHome.setVisibility(View.GONE);
         skinCall.setVisibility(View.VISIBLE);
         startRingAnim();
+        startComboRing(); // la vibración empieza cuando "entra" la llamada
         refresh();
+    }
+
+    /** Vuelve al escritorio para repetir el ciclo (al terminar la grabación). */
+    private void comboReset() {
+        ui.removeCallbacks(comboToCall);
+        stopComboRing();
+        stopRingAnim();
+        skinCall.setVisibility(View.GONE);
+        skinHome.setVisibility(View.VISIBLE);
     }
 
     private void startComboRing() {
@@ -665,6 +675,10 @@ public class MainActivity extends Activity {
 
         PowerManager pm = getSystemService(PowerManager.class);
         btnBattery.setVisibility(pm.isIgnoringBatteryOptimizations(getPackageName()) ? View.GONE : View.VISIBLE);
+
+        // Escritorio + llamada: al terminar la grabación, vuelve al escritorio
+        if (Prefs.skin(this) == 7 && wasBusy && !busy) comboReset();
+        wasBusy = busy;
 
         updateSkinState(busy);
     }
