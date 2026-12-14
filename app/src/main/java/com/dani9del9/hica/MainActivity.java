@@ -19,6 +19,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.Settings;
 import android.text.format.Formatter;
 import android.util.Size;
@@ -84,6 +86,8 @@ public class MainActivity extends Activity {
     private int pageW = 0;
     private VelocityTracker vt;
     private AnimatorSet ringAnim;
+    private Vibrator vib;
+    private final Runnable comboToCall = this::comboShowCall;
     private static final int REQ_ADMIN = 9;
     private final ExecutorService io = Executors.newFixedThreadPool(2);
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -170,7 +174,8 @@ public class MainActivity extends Activity {
         rgOrient.setOnCheckedChangeListener((g, id) -> Prefs.put(this, "orient",
                 id == R.id.rbPort ? Prefs.ORIENT_PORTRAIT : id == R.id.rbLand ? Prefs.ORIENT_LANDSCAPE : Prefs.AUTO));
         ArrayAdapter<String> skinAdapter = new ArrayAdapter<>(this, R.layout.spinner_item,
-                new String[]{"Ninguno", "Mapas", "Chat", "Música", "Reloj", "Llamada", "Escritorio"});
+                new String[]{"Ninguno", "Mapas", "Chat", "Música", "Reloj", "Llamada", "Escritorio",
+                        "Escritorio + llamada"});
         skinAdapter.setDropDownViewResource(R.layout.spinner_dropdown);
         spSkin.setAdapter(skinAdapter);
         spSkin.setSelection(Prefs.skin(this), false);
@@ -199,12 +204,19 @@ public class MainActivity extends Activity {
         chatRow0.setOnClickListener(trig);
         musicPlay.setOnClickListener(trig);
         clockBtn.setOnClickListener(trig);
-        callAnswer.setOnClickListener(trig);
-        callDecline.setOnClickListener(trig);
-        homeCall.setOnClickListener(trig);
-        homeCam.setOnClickListener(trig);
-        homeMsg.setOnClickListener(trig);
-        homeChat.setOnClickListener(trig);
+        // Botones de la pantalla de llamada: paran el timbre y graban
+        View.OnClickListener callTrig = v -> { stopComboRing(); toggle(); };
+        callAnswer.setOnClickListener(callTrig);
+        callDecline.setOnClickListener(callTrig);
+        // Iconos del escritorio: en «Escritorio» graban; en «Escritorio + llamada» simulan la llamada
+        View.OnClickListener homeTrig = v -> {
+            if (Prefs.skin(this) == 7) startComboCall();
+            else toggle();
+        };
+        homeCall.setOnClickListener(homeTrig);
+        homeCam.setOnClickListener(homeTrig);
+        homeMsg.setOnClickListener(homeTrig);
+        homeChat.setOnClickListener(homeTrig);
 
         setupPager();
         applySkin();
@@ -460,17 +472,52 @@ public class MainActivity extends Activity {
     /** Muestra el camuflaje elegido (o la pantalla HiCa normal). */
     private void applySkin() {
         int s = Prefs.skin(this);
+        stopComboRing();
+        ui.removeCallbacks(comboToCall);
         recRoot.setVisibility(s == 0 ? View.VISIBLE : View.GONE);
         skinMaps.setVisibility(s == 1 ? View.VISIBLE : View.GONE);
         skinChat.setVisibility(s == 2 ? View.VISIBLE : View.GONE);
         skinMusic.setVisibility(s == 3 ? View.VISIBLE : View.GONE);
         skinClock.setVisibility(s == 4 ? View.VISIBLE : View.GONE);
+        // En «Escritorio + llamada» (7) arranca mostrando el escritorio; la llamada llega al tocar
+        skinHome.setVisibility(s == 6 || s == 7 ? View.VISIBLE : View.GONE);
         skinCall.setVisibility(s == 5 ? View.VISIBLE : View.GONE);
-        skinHome.setVisibility(s == 6 ? View.VISIBLE : View.GONE);
         if (s == 5) startRingAnim(); else stopRingAnim();
         refresh();
         goToPage(0); // al cambiar de camuflaje, mostrar la pantalla HiCa
         updateTabBar();
+    }
+
+    /** Escritorio + llamada: timbra 2 s y luego muestra la pantalla de llamada. */
+    private void startComboCall() {
+        if (RecorderService.busy) { toggle(); return; }
+        ui.removeCallbacks(comboToCall);
+        startComboRing();
+        ui.postDelayed(comboToCall, 2000);
+    }
+
+    private void comboShowCall() {
+        skinHome.setVisibility(View.GONE);
+        skinCall.setVisibility(View.VISIBLE);
+        startRingAnim();
+        refresh();
+    }
+
+    private void startComboRing() {
+        if (!Prefs.vibrate(this)) return;
+        if (vib == null) vib = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        if (vib == null || !vib.hasVibrator()) return;
+        try {
+            // Patrón en bucle, como una llamada entrante, hasta que se responde
+            vib.vibrate(VibrationEffect.createWaveform(new long[]{0, 700, 700}, 0));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void stopComboRing() {
+        if (vib != null) {
+            try { vib.cancel(); } catch (Exception ignored) {}
+        }
     }
 
     /** Anillo que late alrededor del avatar (la «L»), como una llamada entrante. */
@@ -527,6 +574,8 @@ public class MainActivity extends Activity {
         super.onPause();
         try { unregisterReceiver(stateReceiver); } catch (Exception ignored) {}
         ui.removeCallbacks(tick);
+        stopComboRing();
+        ui.removeCallbacks(comboToCall);
     }
 
     private void toggle() {
@@ -628,10 +677,11 @@ public class MainActivity extends Activity {
             clockTime.setText(new SimpleDateFormat("H:mm", new Locale("es", "ES")).format(new Date()));
             clockDate.setText(new SimpleDateFormat("EEEE, d 'de' MMMM", new Locale("es", "ES")).format(new Date()));
             clockBtnLabel.setText(busy ? "Detener" : "Iniciar");
-        } else if (s == 5) {
+        } else if (s == 5 || s == 7) {
             callTop.setText(busy ? "En llamada" : "Llamada entrante");
             callAnswerLabel.setText(busy ? "Colgar" : "Responder");
-        } else if (s == 6) {
+        }
+        if (s == 6 || s == 7) {
             homeTime.setText(new SimpleDateFormat("H:mm", new Locale("es", "ES")).format(new Date()));
             homeDate.setText(new SimpleDateFormat("EEEE, d 'de' MMMM", new Locale("es", "ES")).format(new Date()));
         }
